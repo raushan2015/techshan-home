@@ -432,3 +432,89 @@ export type WebhookTokenUpdate = {
   token: string | null;
 };
 export declare const webhookTokenUpdateSchema: z.ZodType<WebhookTokenUpdate>;
+
+export type ChecklistItem = {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+};
+export declare const checklistItemSchema: z.ZodType<ChecklistItem>;
+
+export type PlannerChecklist = {
+  date: string;
+  items: ChecklistItem[];
+};
+export declare const plannerChecklistSchema: z.ZodType<PlannerChecklist>;
+
+export type PlannerNote = {
+  text: string;
+  updatedAt: string | null;
+};
+export declare const plannerNoteSchema: z.ZodType<PlannerNote>;
+
+export type WidgetPrefs = {
+  newsFeedUrl: string;
+  worldClockZones: string[];
+};
+export declare const widgetPrefsSchema: z.ZodType<WidgetPrefs>;
+
+export type PlannerState = {
+  checklist: PlannerChecklist;
+  note: PlannerNote;
+  prefs: WidgetPrefs;
+};
+export declare const plannerStateSchema: z.ZodType<PlannerState>;
+
+export type PlannerChecklistUpdate = {
+  today: string;
+  items: ChecklistItem[];
+};
+export declare const plannerChecklistUpdateSchema: z.ZodType<PlannerChecklistUpdate>;
+
+export type PlannerNoteUpdate = {
+  text: string;
+};
+export declare const plannerNoteUpdateSchema: z.ZodType<PlannerNoteUpdate>;
+
+export type AirQuality = {
+  state: 'ready' | 'not-configured' | 'unavailable';
+  location: WeatherLocation | null;
+  europeanAqi: number | null;
+  pm25: number | null;
+  pm10: number | null;
+  ozone: number | null;
+  nitrogenDioxide: number | null;
+  updatedAt: string | null;
+};
+export declare const airQualitySchema: z.ZodType<AirQuality>;
+
+export type ExchangeRates = {
+  state: 'ready' | 'unavailable';
+  base: 'JPY';
+  date: string | null;
+  rates: {
+    NPR: number | null;
+    USD: number | null;
+    EUR: number | null;
+  };
+  updatedAt: string | null;
+};
+export declare const exchangeRatesSchema: z.ZodType<ExchangeRates>;
+
+export type NewsItem = {
+  title: string;
+  link: string;
+  publishedAt: string | null;
+  source: string | null;
+};
+export declare const newsItemSchema: z.ZodType<NewsItem>;
+
+export type WidgetNews = {
+  state: 'ready' | 'unavailable';
+  feedUrl: string;
+  items: NewsItem[];
+  hackerNews: NewsItem[];
+  updatedAt: string | null;
+};
+export declare const widgetNewsSchema: z.ZodType<WidgetNews>;

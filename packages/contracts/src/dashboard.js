@@ -381,3 +381,78 @@ export const webhookSettingsSchema = z.object({
 export const webhookTokenUpdateSchema = z.object({
   token: z.string().min(8).max(128).nullable(),
 });
+
+export const checklistItemSchema = z.object({
+  id: z.string().min(1).max(80),
+  text: z.string().min(1).max(200),
+  done: z.boolean(),
+  createdAt: z.string(),
+});
+
+export const plannerChecklistSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.array(checklistItemSchema).max(100),
+});
+
+export const plannerNoteSchema = z.object({
+  text: z.string().max(4000),
+  updatedAt: z.string().nullable(),
+});
+
+export const widgetPrefsSchema = z.object({
+  newsFeedUrl: z.string().url().max(500),
+  worldClockZones: z.array(z.string().min(1).max(60)).max(8),
+});
+
+export const plannerStateSchema = z.object({
+  checklist: plannerChecklistSchema,
+  note: plannerNoteSchema,
+  prefs: widgetPrefsSchema,
+});
+
+export const plannerChecklistUpdateSchema = z.object({
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.array(checklistItemSchema).max(100),
+});
+
+export const plannerNoteUpdateSchema = z.object({
+  text: z.string().max(4000),
+});
+
+export const airQualitySchema = z.object({
+  state: z.enum(['ready', 'not-configured', 'unavailable']),
+  location: weatherLocationSchema.nullable(),
+  europeanAqi: z.number().nullable(),
+  pm25: z.number().nullable(),
+  pm10: z.number().nullable(),
+  ozone: z.number().nullable(),
+  nitrogenDioxide: z.number().nullable(),
+  updatedAt: z.string().nullable(),
+});
+
+export const exchangeRatesSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  base: z.literal('JPY'),
+  date: z.string().nullable(),
+  rates: z.object({
+    NPR: z.number().nullable(),
+    USD: z.number().nullable(),
+    EUR: z.number().nullable(),
+  }),
+  updatedAt: z.string().nullable(),
+});
+
+export const newsItemSchema = z.object({
+  title: z.string(),
+  link: z.string(),
+  publishedAt: z.string().nullable(),
+  source: z.string().nullable(),
+});
+
+export const widgetNewsSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  feedUrl: z.string(),
+  items: z.array(newsItemSchema),
+  hackerNews: z.array(newsItemSchema),
+  updatedAt: z.string().nullable(),
+});
