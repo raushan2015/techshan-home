@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseAirQualityResponse } from '../src/modules/widgets/air-quality';
-import { parseRatesResponse } from '../src/modules/widgets/rates';
+import { mergeRates, parseFallbackRatesResponse, parseRatesResponse } from '../src/modules/widgets/rates';
 import { parseFeed } from '../src/modules/widgets/news';
 
 describe('parseAirQualityResponse', () => {
@@ -39,6 +39,31 @@ describe('parseRatesResponse', () => {
     const parsed = parseRatesResponse({ base: 'JPY', date: '2026-11-27', rates: { USD: 0.00641 } });
     expect(parsed.rates.NPR).toBeNull();
     expect(parsed.rates.USD).toBe(0.00641);
+  });
+});
+
+describe('parseFallbackRatesResponse and mergeRates', () => {
+  it('extracts rates and the update date from an open.er-api payload', () => {
+    const parsed = parseFallbackRatesResponse({
+      result: 'success',
+      time_last_update_utc: 'Sun, 29 Nov 2026 00:02:31 +0000',
+      base_code: 'JPY',
+      rates: { NPR: 0.931293, USD: 0.006269, EUR: 0.005728 },
+    });
+    expect(parsed.date).toBe('2026-11-29');
+    expect(parsed.rates).toEqual({ NPR: 0.931293, USD: 0.006269, EUR: 0.005728 });
+  });
+
+  it('rejects a non-success payload', () => {
+    expect(() => parseFallbackRatesResponse({ result: 'error', rates: {} })).toThrow();
+  });
+
+  it('fills only the gaps from the fallback source', () => {
+    const merged = mergeRates(
+      { NPR: null, USD: 0.00641, EUR: 0.00572 },
+      { NPR: 0.931293, USD: 0.006269, EUR: 0.005728 },
+    );
+    expect(merged).toEqual({ NPR: 0.931293, USD: 0.00641, EUR: 0.00572 });
   });
 });
 

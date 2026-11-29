@@ -41,7 +41,7 @@
 <article class="wdg-card" aria-label="Exchange rates">
   <h2><ArrowLeftRight size={17} /> Exchange rates</h2>
   {#if data?.state === 'ready'}
-    <p class="wdg-sub">What ¥100 is worth · ECB reference rates{dateLine ? ` · ${dateLine}` : ''}</p>
+    <p class="wdg-sub">What ¥100 is worth · reference rates{dateLine ? ` · ${dateLine}` : ''}</p>
     <div class="wdg-rate-hero">
       <span class="wdg-rate-pair">¥100 → NPR</span>
       <strong>{per100(data.rates.NPR)}</strong>
