@@ -8,6 +8,7 @@
  */
 import type { UpsEvent } from '@techshan/contracts/dashboard';
 import { instantCommand } from './nut-client.js';
+import { getActiveNutConfig } from './connection.js';
 import { addUpsEvent } from './store.js';
 
 export const UPS_COMMANDS = [
@@ -48,7 +49,7 @@ export async function executeUpsCommand(
   command: UpsCommand,
   event?: { type?: UpsEvent['type']; message?: string },
 ): Promise<void> {
-  await instantCommand(command);
+  await instantCommand(command, getActiveNutConfig());
   await addUpsEvent(event?.type ?? 'control', event?.message ?? `Control sent: ${command}.`);
 }
 

@@ -200,3 +200,59 @@ export const upsDeviceSettingUpdateSchema = z.object({
   value: z.number().nullable(),
   verified: z.boolean(),
 });
+
+export const upsConnectionModeSchema = z.enum(['local', 'network']);
+
+export const upsConnectionStateSchema = z.enum(['connected', 'connecting', 'disconnected']);
+
+export const upsConnectionSchema = z.object({
+  mode: upsConnectionModeSchema,
+  host: z.string(),
+  port: z.number().int().min(1).max(65535),
+  upsName: z.string(),
+  username: z.string().nullable(),
+  passwordSet: z.boolean(),
+  state: upsConnectionStateSchema,
+  activeEndpoint: z.string(),
+  lastError: z.string().nullable(),
+});
+
+export const upsConnectionUpdateSchema = z.object({
+  mode: upsConnectionModeSchema,
+  host: z.string().trim().max(255),
+  port: z.number().int().min(1).max(65535),
+  upsName: z.string().trim().min(1).max(64),
+  username: z.string().trim().max(64),
+  password: z.string().max(300).optional(),
+});
+
+export const upsConnectionTestRequestSchema = z.object({
+  host: z.string().trim().min(1).max(255),
+  port: z.number().int().min(1).max(65535),
+  upsName: z.string().trim().min(1).max(64),
+  username: z.string().trim().max(64).nullable().optional(),
+  password: z.string().max(300).optional(),
+});
+
+export const upsConnectionTestResultSchema = z.object({
+  ok: z.boolean(),
+  upsName: z.string().nullable(),
+  state: z.enum(['online', 'on-battery', 'low-battery', 'unavailable']).nullable(),
+  statusText: z.string().nullable(),
+  batteryChargePercent: z.number().nullable(),
+  error: z.string().nullable(),
+});
+
+export const upsDetectRequestSchema = z.object({
+  host: z.string().trim().min(1).max(255),
+  port: z.number().int().min(1).max(65535),
+});
+
+export const upsDetectedUpsSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+});
+
+export const upsDetectResponseSchema = z.object({
+  ups: z.array(upsDetectedUpsSchema),
+});

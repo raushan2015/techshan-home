@@ -5,6 +5,14 @@
  */
 import type {
   UpsAutomation,
+  UpsConnection,
+  UpsConnectionMode,
+  UpsConnectionTestRequest,
+  UpsConnectionTestResult,
+  UpsConnectionUpdate,
+  UpsDetectedUps,
+  UpsDetectRequest,
+  UpsDetectResponse,
   UpsDeviceSettingUpdate,
   UpsDeviceSettingsResponse,
   UpsEventsResponse,
@@ -17,6 +25,14 @@ import type {
 
 export type {
   UpsAutomation,
+  UpsConnection,
+  UpsConnectionMode,
+  UpsConnectionTestRequest,
+  UpsConnectionTestResult,
+  UpsConnectionUpdate,
+  UpsDetectedUps,
+  UpsDetectRequest,
+  UpsDetectResponse,
   UpsDeviceSettingUpdate,
   UpsDeviceSettingsResponse,
   UpsEventsResponse,
@@ -115,4 +131,20 @@ export function cancelUpsTimer(): Promise<UpsAutomationState> {
     method: 'POST',
     body: JSON.stringify({ action: 'cancel' }),
   });
+}
+
+export function loadUpsConnection(): Promise<UpsConnection> {
+  return upsRequest<UpsConnection>('/api/v1/ups/connection');
+}
+
+export function saveUpsConnection(update: UpsConnectionUpdate): Promise<UpsConnection> {
+  return upsRequest<UpsConnection>('/api/v1/ups/connection', { method: 'PUT', body: JSON.stringify(update) });
+}
+
+export function testUpsConnection(request: UpsConnectionTestRequest): Promise<UpsConnectionTestResult> {
+  return upsRequest<UpsConnectionTestResult>('/api/v1/ups/connection/test', { method: 'POST', body: JSON.stringify(request) });
+}
+
+export function detectUpsServers(request: UpsDetectRequest): Promise<UpsDetectResponse> {
+  return upsRequest<UpsDetectResponse>('/api/v1/ups/connection/detect', { method: 'POST', body: JSON.stringify(request) });
 }

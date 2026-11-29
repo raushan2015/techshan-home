@@ -227,3 +227,68 @@ export type UpsDeviceSettingUpdate = {
   verified: boolean;
 };
 export declare const upsDeviceSettingUpdateSchema: z.ZodType<UpsDeviceSettingUpdate>;
+
+export type UpsConnectionMode = 'local' | 'network';
+export declare const upsConnectionModeSchema: z.ZodType<UpsConnectionMode>;
+
+export type UpsConnectionState = 'connected' | 'connecting' | 'disconnected';
+export declare const upsConnectionStateSchema: z.ZodType<UpsConnectionState>;
+
+export type UpsConnection = {
+  mode: UpsConnectionMode;
+  host: string;
+  port: number;
+  upsName: string;
+  username: string | null;
+  passwordSet: boolean;
+  state: UpsConnectionState;
+  activeEndpoint: string;
+  lastError: string | null;
+};
+export declare const upsConnectionSchema: z.ZodType<UpsConnection>;
+
+export type UpsConnectionUpdate = {
+  mode: UpsConnectionMode;
+  host: string;
+  port: number;
+  upsName: string;
+  username: string;
+  password?: string;
+};
+export declare const upsConnectionUpdateSchema: z.ZodType<UpsConnectionUpdate>;
+
+export type UpsConnectionTestRequest = {
+  host: string;
+  port: number;
+  upsName: string;
+  username?: string | null;
+  password?: string;
+};
+export declare const upsConnectionTestRequestSchema: z.ZodType<UpsConnectionTestRequest>;
+
+export type UpsConnectionTestResult = {
+  ok: boolean;
+  upsName: string | null;
+  state: UpsStatus['state'] | null;
+  statusText: string | null;
+  batteryChargePercent: number | null;
+  error: string | null;
+};
+export declare const upsConnectionTestResultSchema: z.ZodType<UpsConnectionTestResult>;
+
+export type UpsDetectRequest = {
+  host: string;
+  port: number;
+};
+export declare const upsDetectRequestSchema: z.ZodType<UpsDetectRequest>;
+
+export type UpsDetectedUps = {
+  name: string;
+  description: string;
+};
+export declare const upsDetectedUpsSchema: z.ZodType<UpsDetectedUps>;
+
+export type UpsDetectResponse = {
+  ups: UpsDetectedUps[];
+};
+export declare const upsDetectResponseSchema: z.ZodType<UpsDetectResponse>;

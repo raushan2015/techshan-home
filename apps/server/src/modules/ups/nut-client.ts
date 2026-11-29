@@ -76,6 +76,17 @@ export function parseNutCommands(lines: string[], ups: string): string[] {
   return commands;
 }
 
+/** Parse the body lines of a `LIST UPS` response into name/description pairs. Pure. */
+export function parseListUps(lines: string[]): Array<{ name: string; description: string }> {
+  const pattern = /^UPS (\S+) "(.*)"$/;
+  const found: Array<{ name: string; description: string }> = [];
+  for (const line of lines) {
+    const match = pattern.exec(line);
+    if (match) found.push({ name: match[1], description: match[2].replace(/\\"/g, '"').replace(/\\\\/g, '\\') });
+  }
+  return found;
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -90,9 +101,9 @@ class NutConnection {
   #partial = '';
   #failure: Error | null = null;
 
-  private constructor(socket: Socket, config: NutConfig) {
+  private constructor(socket: Socket, config: NutConfig, timeoutMs: number = REQUEST_TIMEOUT_MS) {
     this.#socket = socket;
-    socket.setTimeout(REQUEST_TIMEOUT_MS);
+    socket.setTimeout(timeoutMs);
     socket.on('data', (chunk) => {
       this.#partial += chunk.toString('utf8');
       let index = this.#partial.indexOf('\n');
@@ -118,13 +129,19 @@ class NutConnection {
     socket.on('close', () => fail(new NutError('upsd closed the connection unexpectedly.')));
   }
 
-  static async connect(config: NutConfig): Promise<NutConnection> {
+  static async connect(config: NutConfig, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<NutConnection> {
     const socket = createConnection({ host: config.host, port: config.port });
+    socket.setTimeout(timeoutMs);
     await new Promise<void>((resolve, reject) => {
-      socket.once('connect', resolve);
+      const onTimeout = () => {
+        socket.destroy();
+        reject(new NutError(`upsd at ${config.host}:${config.port} did not answer in time.`));
+      };
+      socket.once('timeout', onTimeout);
+      socket.once('connect', () => { socket.removeListener('timeout', onTimeout); resolve(); });
       socket.once('error', (error) => reject(new NutError(`Cannot reach upsd at ${config.host}:${config.port}: ${error.message}`)));
     });
-    return new NutConnection(socket, config);
+    return new NutConnection(socket, config, timeoutMs);
   }
 
   #readLine(): Promise<string> {
@@ -191,7 +208,7 @@ export async function listCommands(config: NutConfig = nutConfigFromEnv()): Prom
  */
 export async function instantCommand(command: string, config: NutConfig = nutConfigFromEnv()): Promise<void> {
   if (!config.username || !config.password) {
-    throw new NutError('NUT credentials are not configured (NUT_USER / NUT_PASSWORD), so controls are disabled.');
+    throw new NutError('NUT credentials are not configured, so controls are disabled. Add them under Settings \u2192 UPS Connection.');
   }
   const connection = await NutConnection.connect(config);
   try {
@@ -218,7 +235,7 @@ export function quoteNutValue(value: string): string {
  */
 export async function setVariable(name: string, value: string, config: NutConfig = nutConfigFromEnv()): Promise<void> {
   if (!config.username || !config.password) {
-    throw new NutError('NUT credentials are not configured (NUT_USER / NUT_PASSWORD), so device settings are read-only.');
+    throw new NutError('NUT credentials are not configured, so device settings are read-only. Add them under Settings \u2192 UPS Connection.');
   }
   const connection = await NutConnection.connect(config);
   try {
@@ -228,6 +245,37 @@ export async function setVariable(name: string, value: string, config: NutConfig
     if (!response.startsWith('OK')) {
       throw new NutError(`upsd did not confirm setting ${name} (answered "${response}").`);
     }
+  } finally {
+    connection.close();
+  }
+}
+
+/** List the UPS names a upsd instance serves (`LIST UPS`, anonymous). */
+export async function listUps(config: NutConfig, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<Array<{ name: string; description: string }>> {
+  const connection = await NutConnection.connect(config, timeoutMs);
+  try {
+    const lines = await connection.send('LIST UPS', true);
+    return parseListUps(lines);
+  } finally {
+    connection.close();
+  }
+}
+
+/**
+ * Fetch all variables, authenticating first when credentials are present.
+ * Used by connection probes: a wrong password makes upsd answer ERR at the
+ * PASSWORD step, so a successful read also proves the credentials work.
+ * (Plain `listVars` stays anonymous, which is all the poll loop needs.)
+ */
+export async function listVarsAuthenticated(config: NutConfig, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<NutVars> {
+  const connection = await NutConnection.connect(config, timeoutMs);
+  try {
+    if (config.username && config.password) {
+      await connection.send(`USERNAME ${config.username}`);
+      await connection.send(`PASSWORD ${config.password}`);
+    }
+    const lines = await connection.send(`LIST VAR ${config.ups}`, true);
+    return parseNutVars(lines, config.ups);
   } finally {
     connection.close();
   }

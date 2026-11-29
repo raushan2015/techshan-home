@@ -252,3 +252,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset:
 .calendar-choice small { color: rgba(255,255,255,.55); font-size: 9px; }
 .calendar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .calendar-disconnect-button { border-color: rgba(255,176,168,.3); background: rgba(255,120,110,.08); color: #ffc1ba; }
+
+.ups-connection-section { margin: 0 0 21px; padding: 15px; border: 1px solid rgba(255,255,255,.12); border-radius: 17px; background: rgba(255,255,255,.055); }
+.ups-connection-section .panel-section-label { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ups-status-pill { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 12px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.ups-status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ups-status-pill.connected { background: rgba(64,180,110,.16); color: #9fe3b6; }
+.ups-status-pill.connecting { background: rgba(230,180,80,.16); color: #f2d492; }
+.ups-status-pill.disconnected { background: rgba(230,90,80,.16); color: #ffb0a8; }
+.ups-mode-toggle { display: flex; gap: 6px; margin: 0 0 12px; padding: 4px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; background: rgba(22,19,24,.48); }
+.ups-mode-toggle button { flex: 1; min-height: 32px; border: 0; border-radius: 8px; background: transparent; color: rgba(255,255,255,.65); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.ups-mode-toggle button.active { background: rgba(255,255,255,.14); color: #fff; }
+.ups-mode-toggle button:disabled { opacity: .55; cursor: default; }
+.ups-field-row { display: flex; gap: 8px; }
+.ups-field-row .ups-host-field { flex: 1; min-width: 0; }
+.ups-field-row .ups-port-field { width: 96px; flex: none; }
+.ups-name-row { display: flex; gap: 8px; align-items: flex-start; }
+.ups-name-row .oauth-field { flex: 1; min-width: 0; }
+.ups-name-row .calendar-action-button { flex: none; min-height: 39px; }
+.ups-detect-list { display: grid; gap: 6px; margin: 0 0 10px; }
+.ups-detect-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: rgba(22,19,24,.48); color: #fff; font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+.ups-detect-item small { color: rgba(255,255,255,.55); }
+.ups-connection-section .oauth-field:disabled { opacity: .5; }

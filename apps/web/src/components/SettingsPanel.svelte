@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { X, CalendarDays, Images, ShieldCheck, ArrowUpRight, MapPin, Navigation, Search, Thermometer } from '@lucide/svelte';
   import type { BrandingConfig, DashboardStatus, GoogleCalendarStatus, ImmichStatus, WeatherLocation, WeatherSettings, WeatherSnapshot } from '../services/dashboard';
+  import UpsConnectionCard from './UpsConnectionCard.svelte';
   import {
     beginGoogleCalendarConnection,
     disconnectGoogleCalendar,
@@ -93,6 +94,10 @@
       brandNameInput = brandingResult.value.name ?? '';
     }
   });
+
+  async function refreshDashboardStatus() {
+    try { status = await loadDashboardStatus(); } catch { /* keep the current status */ }
+  }
 
   async function saveBrandName() {
     brandSaving = true; brandError = ''; brandMessage = '';
@@ -462,6 +467,7 @@
         {#if immichError || immich.lastError}<p class="settings-message error-message" role="alert">{immichError || immich.lastError}</p>{/if}
         {#if immichMessage}<p class="settings-message success-message" role="status">{immichMessage}</p>{/if}
       </section>
+      <UpsConnectionCard onsaved={refreshDashboardStatus} />
       <div class="panel-note"><ShieldCheck size={18} /><p>Weather settings are stored on this server. Selected coordinates go to Open-Meteo for forecasts and to JMA for nearby observations in Japan. When you choose device location, your browser also sends its coordinates and request IP to BigDataCloud to look up the city name.</p></div>
       <div class="panel-footer"><span>{branding.name ?? 'TECHSHAN-HOME'}</span><span>Setup is being built</span></div>
     </div>

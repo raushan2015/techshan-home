@@ -15,6 +15,7 @@ import type {
   UpsStatusFlags,
 } from '@techshan/contracts/dashboard';
 import { listVars } from './nut-client.js';
+import { getActiveNutConfig, noteUpsConnectionFailure, noteUpsConnectionSuccess } from './connection.js';
 import { detectUpsEvents, type UpsSnapshot } from './event-detector.js';
 import {
   addUpsEvent,
@@ -244,8 +245,10 @@ export async function pollUpsOnce(onError: (error: unknown) => void = () => {}):
     const { settings } = await loadUpsStore();
     let vars: NutVars | null = null;
     try {
-      vars = await listVars();
+      vars = await listVars(getActiveNutConfig());
+      noteUpsConnectionSuccess();
     } catch (error) {
+      noteUpsConnectionFailure(error);
       onError(error);
     }
     const now = new Date();
