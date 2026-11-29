@@ -289,6 +289,8 @@ export const systemProcessSchema = z.object({
 export const systemStatsSchema = z.object({
   sampledAt: z.string(),
   cpuPercent: z.number().nullable(),
+  coreCount: z.number(),
+  perCoreCpuPercent: z.array(z.number().nullable()),
   loadAverage: z.array(z.number()),
   memory: systemMemorySchema,
   uptimeSeconds: z.number(),

@@ -27,6 +27,7 @@ import {
   parseNetDev,
   parseProcessStat,
   parseProcStatCpu,
+  parseProcStatPerCore,
   parseUptime,
   pickNetworkInterface,
   processCpuPercent,
@@ -121,6 +122,7 @@ async function sampleProcesses(prev: ProcessSample | null, now: number): Promise
 let currentStats: SystemStats | null = null;
 let history: SystemHistoryPoint[] = [];
 let prevCpu: CpuTimes | null = null;
+let prevPerCore: CpuTimes[] | null = null;
 let prevNet: { counters: NetDevCounters; at: number } | null = null;
 let prevProcesses: ProcessSample | null = null;
 let sampleTimer: ReturnType<typeof setInterval> | null = null;
@@ -143,6 +145,13 @@ export async function sampleSystemOnce(onError: (error: unknown) => void = () =>
     const cpu = statContent ? parseProcStatCpu(statContent) : null;
     const cpuPercent = cpu && prevCpu ? cpuPercentBetween(prevCpu, cpu) : null;
     if (cpu) prevCpu = cpu;
+
+    const perCore = statContent ? parseProcStatPerCore(statContent) : [];
+    const perCoreCpuPercent = perCore.map((times, index) => {
+      const prev = prevPerCore?.[index];
+      return prev ? cpuPercentBetween(prev, times) : null;
+    });
+    if (perCore.length) prevPerCore = perCore;
 
     const meminfo = meminfoContent ? parseMeminfo(meminfoContent) : null;
     const memory = meminfo
@@ -173,6 +182,8 @@ export async function sampleSystemOnce(onError: (error: unknown) => void = () =>
     const stats: SystemStats = {
       sampledAt: new Date(now).toISOString(),
       cpuPercent,
+      coreCount: perCore.length,
+      perCoreCpuPercent,
       loadAverage: loadavgContent ? parseLoadAverage(loadavgContent) : [0, 0, 0],
       memory,
       uptimeSeconds: uptimeContent ? Math.floor(parseUptime(uptimeContent)) : 0,

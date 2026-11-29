@@ -8,6 +8,7 @@ import {
   parseNetDev,
   parseProcessStat,
   parseProcStatCpu,
+  parseProcStatPerCore,
   parseUptime,
   pickNetworkInterface,
   processCpuPercent,
@@ -43,6 +44,57 @@ describe('parseProcStatCpu + cpuPercentBetween', () => {
     expect(cpuPercentBetween(sample, sample)).toBeNull();
     expect(parseProcStatCpu('no cpu here')).toBeNull();
     expect(parseProcStatCpu('cpu  a b c')).toBeNull();
+  });
+});
+
+describe('parseProcStatPerCore', () => {
+  const CORES_A = [
+    'cpu  400 0 400 3200 0 0 0 0 0 0',
+    'cpu0 100 0 100 800 0 0 0 0 0 0',
+    'cpu1 100 0 100 800 0 0 0 0 0 0',
+    'cpu2 100 0 100 800 0 0 0 0 0 0',
+    'cpu3 100 0 100 800 0 0 0 0 0 0',
+    'intr 12345',
+  ].join('\n');
+  const CORES_B = [
+    'cpu  575 0 575 3650 0 0 0 0 0 0',
+    'cpu0 150 0 150 900 0 0 0 0 0 0',
+    'cpu1 125 0 125 850 0 0 0 0 0 0',
+    'cpu2 100 0 100 1000 0 0 0 0 0 0',
+    'cpu3 200 0 200 800 0 0 0 0 0 0',
+    'intr 23456',
+  ].join('\n');
+
+  it('parses one entry per cpuN line, ignoring the aggregate line', () => {
+    const cores = parseProcStatPerCore(CORES_A);
+    expect(cores).toHaveLength(4);
+    expect(cores[0]).toEqual({ idle: 800, total: 1000 });
+    expect(cores[3]).toEqual({ idle: 800, total: 1000 });
+  });
+
+  it('orders cores by index even when the lines are shuffled', () => {
+    const shuffled = [
+      'cpu2 100 0 100 800 0 0 0 0 0 0',
+      'cpu0 10 0 10 80 0 0 0 0 0 0',
+      'cpu1 100 0 100 800 0 0 0 0 0 0',
+    ].join('\n');
+    const cores = parseProcStatPerCore(shuffled);
+    expect(cores.map((core) => core.total)).toEqual([100, 1000, 1000]);
+  });
+
+  it('skips malformed core lines instead of failing', () => {
+    const content = ['cpu0 a b c', 'cpu1 100 0 100 800 0 0 0 0 0 0'].join('\n');
+    expect(parseProcStatPerCore(content)).toEqual([{ idle: 800, total: 1000 }]);
+    expect(parseProcStatPerCore('no cores here')).toEqual([]);
+  });
+
+  it('computes per-core busy percentages between two samples', () => {
+    const prev = parseProcStatPerCore(CORES_A);
+    const next = parseProcStatPerCore(CORES_B);
+    const percents = next.map((times, index) => cpuPercentBetween(prev[index], times));
+    // cpu0: 200 elapsed / 100 idle -> 50%; cpu1: 100 / 50 -> 50%;
+    // cpu2: 200 / 200 -> 0%; cpu3: 200 / 0 -> 100%.
+    expect(percents).toEqual([50, 50, 0, 100]);
   });
 });
 

@@ -67,6 +67,15 @@
 .sys-kv span { color: rgba(255,255,255,.55); }
 .sys-kv b { font-weight: 600; }
 
+.sys-cores { display: grid; gap: 7px; margin-top: 12px; }
+.sys-cores-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 2px; }
+.sys-cores-head span { color: rgba(255,255,255,.55); }
+.sys-cores-head b { font-weight: 600; }
+.sys-core-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 38px; align-items: center; gap: 10px; font-size: 12px; }
+.sys-core-name { color: rgba(255,255,255,.55); }
+.sys-core-bar { height: 5px; }
+.sys-core-value { font-weight: 600; text-align: right; }
+
 .sys-disks { display: grid; gap: 16px; }
 .sys-disk-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .sys-disk-mount { font-weight: 600; }

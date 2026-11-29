@@ -327,6 +327,10 @@ export declare const systemProcessSchema: z.ZodType<SystemProcess>;
 export type SystemStats = {
   sampledAt: string;
   cpuPercent: number | null;
+  /** Number of logical cores (the cpuN lines in /proc/stat). */
+  coreCount: number;
+  /** Busy % per core, same order as /proc/stat; null until two samples exist. */
+  perCoreCpuPercent: Array<number | null>;
   loadAverage: number[];
   memory: SystemMemory;
   uptimeSeconds: number;

@@ -11,26 +11,46 @@
  * network and PID namespaces. The service labels those honestly.
  */
 
-/** Aggregate CPU jiffies from the first `cpu` line of /proc/stat. */
+/** CPU jiffies from one `cpu`/`cpuN` line of /proc/stat. */
 export type CpuTimes = { idle: number; total: number };
 
+/** Jiffies from the fields of one cpu line (the part after the label). */
+function parseCpuFields(rest: string): CpuTimes | null {
+  const fields = rest
+    .trim()
+    .split(/\s+/)
+    .map((value) => Number(value));
+  if (fields.length < 5 || fields.some((value) => !Number.isFinite(value))) return null;
+  // user nice system idle iowait irq softirq steal guest guest_nice
+  // guest/guest_nice are already counted inside user/nice, so the
+  // total is the sum of the first eight fields only.
+  const idleAll = fields[3] + fields[4];
+  const total = fields.slice(0, 8).reduce((sum, value) => sum + value, 0);
+  return { idle: idleAll, total };
+}
+
+/** Aggregate CPU jiffies from the first `cpu` line of /proc/stat. */
 export function parseProcStatCpu(content: string): CpuTimes | null {
   for (const line of content.split('\n')) {
     if (!line.startsWith('cpu ')) continue;
-    const fields = line
-      .slice(4)
-      .trim()
-      .split(/\s+/)
-      .map((value) => Number(value));
-    if (fields.length < 5 || fields.some((value) => !Number.isFinite(value))) return null;
-    // user nice system idle iowait irq softirq steal guest guest_nice
-    // guest/guest_nice are already counted inside user/nice, so the
-    // total is the sum of the first eight fields only.
-    const idleAll = fields[3] + fields[4];
-    const total = fields.slice(0, 8).reduce((sum, value) => sum + value, 0);
-    return { idle: idleAll, total };
+    return parseCpuFields(line.slice(4));
   }
   return null;
+}
+
+/**
+ * Per-core jiffies from the `cpuN` lines of /proc/stat, ordered by core
+ * index. A malformed core line is skipped rather than failing the lot.
+ */
+export function parseProcStatPerCore(content: string): CpuTimes[] {
+  const byIndex = new Map<number, CpuTimes>();
+  for (const line of content.split('\n')) {
+    const match = /^cpu(\d+)\s+(.*)$/.exec(line);
+    if (!match) continue;
+    const times = parseCpuFields(match[2]);
+    if (times) byIndex.set(Number(match[1]), times);
+  }
+  return [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map(([, times]) => times);
 }
 
 /** Busy percentage between two /proc/stat samples. Pure. */

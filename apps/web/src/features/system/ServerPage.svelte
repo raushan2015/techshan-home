@@ -24,6 +24,8 @@
   const emptyStats: SystemStats = {
     sampledAt: '',
     cpuPercent: null,
+    coreCount: 0,
+    perCoreCpuPercent: [],
     loadAverage: [0, 0, 0],
     memory: { totalBytes: 0, usedBytes: 0, availableBytes: 0, percent: 0 },
     uptimeSeconds: 0,

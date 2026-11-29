@@ -26,6 +26,8 @@ const statsObject = {
   properties: {
     sampledAt: { type: 'string' },
     cpuPercent: nullableNumber,
+    coreCount: { type: 'number' },
+    perCoreCpuPercent: { type: 'array', items: nullableNumber },
     loadAverage: { type: 'array', items: { type: 'number' } },
     memory: {
       type: 'object',
@@ -75,7 +77,7 @@ const statsObject = {
       },
     },
   },
-  required: ['sampledAt', 'cpuPercent', 'loadAverage', 'memory', 'uptimeSeconds', 'disks', 'network', 'processScope', 'processes'],
+  required: ['sampledAt', 'cpuPercent', 'coreCount', 'perCoreCpuPercent', 'loadAverage', 'memory', 'uptimeSeconds', 'disks', 'network', 'processScope', 'processes'],
 } as const;
 
 const statsResponse = {
