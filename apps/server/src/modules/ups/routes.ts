@@ -5,6 +5,8 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
   upsAutomationSchema,
+  upsDeviceSettingUpdateSchema,
+  upsDeviceSettingsResponseSchema,
   upsEventsResponseSchema,
   upsHistorySchema,
   upsSettingsSchema,
@@ -12,6 +14,7 @@ import {
   type UpsHistoryRange,
 } from '@techshan/contracts/dashboard';
 import { getUpsEvents, getUpsHistory, getUpsStatus, pollUpsOnce } from './service.js';
+import { getDeviceSettings, updateDeviceSetting } from './device-settings.js';
 import { runUpsControl, UpsControlError } from './controls.js';
 import { NutError } from './nut-client.js';
 import { cancelUpsTimer, getUpsAutomation, saveUpsSelfTest, startUpsTimer } from './automation.js';
@@ -32,8 +35,20 @@ const upsStatusResponse = {
     state: { type: 'string', enum: ['online', 'on-battery', 'low-battery', 'unavailable'] },
     statusFlags: { type: 'array', items: { type: 'string' } },
     statusText: { type: 'string' },
+    flags: {
+      type: 'object',
+      properties: {
+        bypassActive: { type: 'boolean' },
+        avrMode: { anyOf: [{ type: 'string', enum: ['trim', 'boost'] }, { type: 'null' }] },
+        testInProgress: { type: 'boolean' },
+        shutdownPending: { type: 'boolean' },
+        replaceBattery: { type: 'boolean' },
+      },
+      required: ['bypassActive', 'avrMode', 'testInProgress', 'shutdownPending', 'replaceBattery'],
+    },
+    alarm: nullableString,
     inputVoltage: nullableNumber,
-    inputVoltageFault: nullableNumber,
+    inputFaultVoltage: nullableNumber,
     outputVoltage: nullableNumber,
     outputFrequency: nullableNumber,
     loadPercent: nullableNumber,
@@ -48,8 +63,8 @@ const upsStatusResponse = {
     updatedAt: nullableString,
   },
   required: [
-    'state', 'statusFlags', 'statusText', 'inputVoltage', 'inputVoltageFault', 'outputVoltage',
-    'outputFrequency', 'loadPercent', 'loadWatts', 'vaRating', 'batteryVoltage',
+    'state', 'statusFlags', 'statusText', 'flags', 'alarm', 'inputVoltage', 'inputFaultVoltage',
+    'outputVoltage', 'outputFrequency', 'loadPercent', 'loadWatts', 'vaRating', 'batteryVoltage',
     'batteryChargePercent', 'batteryVoltageNominal', 'beeperStatus', 'estimatedRuntimeMinutes',
     'autoShutdownArmed', 'updatedAt',
   ],
@@ -87,6 +102,40 @@ const settingsResponse = {
     batteryVoltageHigh: { type: 'number' },
   },
   required: ['lowBatteryThresholdPct', 'autoShutdown', 'batteryVoltageLow', 'batteryVoltageHigh'],
+} as const;
+
+const deviceSettingsResponse = {
+  type: 'object',
+  properties: {
+    settings: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          label: { type: 'string' },
+          description: { type: 'string' },
+          unit: nullableString,
+          min: { type: 'number' },
+          max: { type: 'number' },
+          value: nullableNumber,
+        },
+        required: ['name', 'label', 'description', 'unit', 'min', 'max', 'value'],
+      },
+    },
+  },
+  required: ['settings'],
+} as const;
+
+const deviceSettingUpdateResponse = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' },
+    requestedValue: { type: 'number' },
+    value: nullableNumber,
+    verified: { type: 'boolean' },
+  },
+  required: ['name', 'requestedValue', 'value', 'verified'],
 } as const;
 
 const automationResponse = {
@@ -227,6 +276,53 @@ export async function registerUpsRoutes(server: FastifyInstance) {
     await saveUpsStore(doc);
     void pollUpsOnce();
     return parsed.data;
+  });
+
+  server.get('/api/v1/ups/device-settings', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get UPS device settings',
+      description: 'Returns the variables the inverter itself exposes as writable through NUT (upsrw), with their current values read live from upsd.',
+      response: {
+        200: { description: 'Current device settings.', ...deviceSettingsResponse },
+        502: { description: 'upsd could not be read.', ...errorResponse },
+      },
+    },
+  }, async (_request, reply) => {
+    try {
+      return upsDeviceSettingsResponseSchema.parse({ settings: await getDeviceSettings() });
+    } catch (error) {
+      return sendError(reply, error);
+    }
+  });
+
+  server.put('/api/v1/ups/device-settings', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Write one UPS device setting',
+      description: 'Writes one whitelisted device variable via NUT SET VAR (ups.delay.shutdown, ups.delay.start, driver.debug) and verifies it by re-reading the variable from upsd; the response reports the value the device actually holds.',
+      body: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          value: { type: 'number' },
+        },
+        required: ['name', 'value'],
+      },
+      response: {
+        200: { description: 'The setting after the write, as re-read from the device.', ...deviceSettingUpdateResponse },
+        400: { description: 'Unknown setting or value out of range.', ...errorResponse },
+        502: { description: 'upsd did not accept or verify the write.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const body = request.body as { name?: unknown; value?: unknown };
+    try {
+      const result = await updateDeviceSetting(String(body.name ?? ''), body.value);
+      return upsDeviceSettingUpdateSchema.parse(result);
+    } catch (error) {
+      return sendError(reply, error);
+    }
   });
 
   server.get('/api/v1/ups/automation', {

@@ -6,6 +6,7 @@
  * - `LIST VAR <ups>`    -> variable dump used for live status
  * - `LIST CMD <ups>`    -> supported instant commands
  * - `INSTCMD <ups> <cmd>` (after USERNAME/PASSWORD) -> controls
+ * - `SET VAR <ups> <var> <value>` (after USERNAME/PASSWORD) -> device settings
  *
  * Why no command tracking (`SET TRACKING` / `GET TRACKING`)? With this
  * inverter (voltronic-qs over Cypress USB HID) the driver reports
@@ -197,6 +198,36 @@ export async function instantCommand(command: string, config: NutConfig = nutCon
     await connection.send(`USERNAME ${config.username}`);
     await connection.send(`PASSWORD ${config.password}`);
     await connection.send(`INSTCMD ${config.ups} ${command}`);
+  } finally {
+    connection.close();
+  }
+}
+
+/** Quote a value for the NUT protocol (values with spaces need quotes). */
+export function quoteNutValue(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * Set one writable variable on the UPS (`SET VAR`), e.g. ups.delay.start.
+ * Success means upsd answered OK; callers that need certainty re-read the
+ * variable afterwards (see device-settings.ts). Requires the upsd user to
+ * hold `actions = SET` permission; credentials come from the environment.
+ * Which variables may be set is the caller's decision — this client only
+ * speaks the protocol.
+ */
+export async function setVariable(name: string, value: string, config: NutConfig = nutConfigFromEnv()): Promise<void> {
+  if (!config.username || !config.password) {
+    throw new NutError('NUT credentials are not configured (NUT_USER / NUT_PASSWORD), so device settings are read-only.');
+  }
+  const connection = await NutConnection.connect(config);
+  try {
+    await connection.send(`USERNAME ${config.username}`);
+    await connection.send(`PASSWORD ${config.password}`);
+    const [response] = await connection.send(`SET VAR ${config.ups} ${name} ${quoteNutValue(value)}`);
+    if (!response.startsWith('OK')) {
+      throw new NutError(`upsd did not confirm setting ${name} (answered "${response}").`);
+    }
   } finally {
     connection.close();
   }

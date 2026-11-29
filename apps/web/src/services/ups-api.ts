@@ -5,6 +5,8 @@
  */
 import type {
   UpsAutomation,
+  UpsDeviceSettingUpdate,
+  UpsDeviceSettingsResponse,
   UpsEventsResponse,
   UpsHistory,
   UpsHistoryRange,
@@ -13,7 +15,17 @@ import type {
   UpsTimerKind,
 } from '@techshan/contracts/dashboard';
 
-export type { UpsAutomation, UpsEventsResponse, UpsHistory, UpsHistoryRange, UpsSettings, UpsStatus, UpsTimerKind };
+export type {
+  UpsAutomation,
+  UpsDeviceSettingUpdate,
+  UpsDeviceSettingsResponse,
+  UpsEventsResponse,
+  UpsHistory,
+  UpsHistoryRange,
+  UpsSettings,
+  UpsStatus,
+  UpsTimerKind,
+};
 
 export type UpsActiveTimer = {
   kind: UpsTimerKind;
@@ -61,6 +73,17 @@ export function runUpsControl(command: UpsCommand, confirm = false): Promise<{ o
   return upsRequest(`/api/v1/ups/controls/${encodeURIComponent(command)}`, {
     method: 'POST',
     body: JSON.stringify({ confirm }),
+  });
+}
+
+export function loadUpsDeviceSettings(): Promise<UpsDeviceSettingsResponse> {
+  return upsRequest<UpsDeviceSettingsResponse>('/api/v1/ups/device-settings');
+}
+
+export function saveUpsDeviceSetting(name: string, value: number): Promise<UpsDeviceSettingUpdate> {
+  return upsRequest<UpsDeviceSettingUpdate>('/api/v1/ups/device-settings', {
+    method: 'PUT',
+    body: JSON.stringify({ name, value }),
   });
 }
 
