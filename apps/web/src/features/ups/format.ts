@@ -1,4 +1,5 @@
 /** Small display-formatting helpers shared by the UPS components. */
+import type { UpsStatus } from '@techshan/contracts/dashboard';
 
 export function fmtNumber(value: number | null | undefined, digits = 1): string {
   return value === null || value === undefined ? '—' : value.toFixed(digits);
@@ -26,6 +27,19 @@ export function fmtDuration(totalSeconds: number | null | undefined): string {
   if (hours > 0) return `${hours}h ${minutes}m`;
   if (minutes > 0) return `${minutes}m ${rest}s`;
   return `${rest}s`;
+}
+
+/**
+ * Load watts are derived from the load percent, and this UPS only reports
+ * whole percent — 1% is roughly 30 W — so while the output is live a 0%
+ * reading really means "below the UPS's resolution", not zero draw.
+ */
+export function formatLoadWatts(status: Pick<UpsStatus, 'state' | 'loadPercent' | 'loadWatts'>): string {
+  if (status.loadWatts === null || status.loadWatts === undefined) return '—';
+  const outputActive =
+    status.state === 'online' || status.state === 'on-battery' || status.state === 'low-battery';
+  if (outputActive && (status.loadPercent ?? 0) === 0) return '<30 W';
+  return `${fmtInt(status.loadWatts)} W`;
 }
 
 export function fmtTime(iso: string | null | undefined): string {

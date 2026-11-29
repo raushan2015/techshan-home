@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Zap } from '@lucide/svelte';
   import type { UpsStatus } from '@techshan/contracts/dashboard';
-  import { fmtInt, fmtNumber } from './format';
+  import { fmtInt, fmtNumber, formatLoadWatts } from './format';
 
   let { status }: { status: UpsStatus } = $props();
 
@@ -24,7 +24,7 @@
     <span class="ups-flow-arrow" aria-hidden="true">→</span>
     <div class="ups-flow-node">
       <strong>HOME LOAD</strong>
-      <span>{fmtInt(status.loadPercent)}% · {fmtInt(status.loadWatts)} W</span>
+      <span>{fmtInt(status.loadPercent)}% · {formatLoadWatts(status)}</span>
     </div>
   </div>
   <span class="ups-battery-bank">

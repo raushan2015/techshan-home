@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { UpsStatus } from '@techshan/contracts/dashboard';
-  import { fmtInt, fmtNumber } from './format';
+  import { fmtInt, fmtNumber, formatLoadWatts } from './format';
 
   let { status }: { status: UpsStatus } = $props();
 
@@ -27,6 +27,6 @@
     <span>Load</span>
     <strong>{fmtInt(status.loadPercent)}%</strong>
     <div class="ups-bar"><i style={`width: ${loadFraction}%`}></i></div>
-    <small>{fmtInt(status.loadWatts)} W / {fmtInt(status.vaRating)} VA</small>
+    <small>{formatLoadWatts(status)} / {fmtInt(status.vaRating)} VA</small>
   </div>
 </div>
