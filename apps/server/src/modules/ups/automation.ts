@@ -3,7 +3,7 @@
  * shutdown / restart timers.
  *
  * There is no separate scheduler process — `tickAutomation` is called
- * from the service polling loop (every 3 seconds) and simply checks the
+ * from the service polling loop (every second) and simply checks the
  * persisted state in ups-settings.json. Timers therefore survive app
  * restarts: if a timer expired while the app was down, it fires on the
  * first tick after startup.

@@ -1,8 +1,10 @@
 /**
- * UPS service: polls upsd every 3 seconds, keeps the latest status in
- * memory, records a history sample once a minute, and turns status-flag
- * transitions into events and outage records. The automation scheduler
- * is ticked from the same loop (see automation.ts).
+ * UPS service: polls upsd every second (an in-memory read on upsd's side,
+ * so it costs the USB device nothing), keeps the latest status in memory,
+ * records a history sample once a minute, and turns status transitions
+ * into events and outage records (see event-detector.ts for the sag /
+ * AVR / test / FSD / alarm edges). The automation scheduler is ticked
+ * from the same loop (see automation.ts).
  */
 import type {
   UpsEventsResponse,
@@ -10,8 +12,10 @@ import type {
   UpsHistoryRange,
   UpsSettings,
   UpsStatus,
+  UpsStatusFlags,
 } from '@techshan/contracts/dashboard';
 import { listVars } from './nut-client.js';
+import { detectUpsEvents, type UpsSnapshot } from './event-detector.js';
 import {
   addUpsEvent,
   appendHistorySample,
@@ -26,7 +30,7 @@ import {
 import { tickAutomation } from './automation.js';
 import type { NutVars, UpsHistorySample } from './types.js';
 
-export const UPS_POLL_INTERVAL_MS = 3_000;
+export const UPS_POLL_INTERVAL_MS = 1_000;
 /** History is recorded far less often than the live poll: about one sample a minute. */
 export const UPS_HISTORY_SAMPLE_INTERVAL_MS = 60_000;
 
@@ -41,6 +45,23 @@ export function parseNutNumber(value: string | undefined): number | null {
 /** Split a NUT status string like "OL BYPASS" into flags. Pure. */
 export function statusFlags(status: string | undefined): string[] {
   return (status ?? '').split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Decode the NUT status tokens into the structured flags the API
+ * exposes. The raw token list stays available as `statusFlags`; this is
+ * the semantic view (findings report §1: BYPASS/TRIM/BOOST come from the
+ * bypass status bit, CAL marks a running battery test, FSD a pending
+ * shutdown, RB a replace-battery condition). Pure.
+ */
+export function parseUpsFlags(flags: string[]): UpsStatusFlags {
+  return {
+    bypassActive: flags.includes('BYPASS'),
+    avrMode: flags.includes('TRIM') ? 'trim' : flags.includes('BOOST') ? 'boost' : null,
+    testInProgress: flags.includes('CAL'),
+    shutdownPending: flags.includes('FSD'),
+    replaceBattery: flags.includes('RB'),
+  };
 }
 
 export type UpsTransition = 'mains-lost' | 'mains-restored' | 'low-battery' | 'battery-ok';
@@ -100,8 +121,10 @@ export function buildUpsStatus(vars: NutVars | null, settings: UpsSettings, upda
       state: 'unavailable',
       statusFlags: [],
       statusText: 'UPS Unavailable',
+      flags: parseUpsFlags([]),
+      alarm: null,
       inputVoltage: null,
-      inputVoltageFault: null,
+      inputFaultVoltage: null,
       outputVoltage: null,
       outputFrequency: null,
       loadPercent: null,
@@ -134,8 +157,10 @@ export function buildUpsStatus(vars: NutVars | null, settings: UpsSettings, upda
     state,
     statusFlags: flags,
     statusText,
+    flags: parseUpsFlags(flags),
+    alarm: vars['ups.alarm'] ?? null,
     inputVoltage: parseNutNumber(vars['input.voltage']),
-    inputVoltageFault: parseNutNumber(vars['input.voltage.fault']),
+    inputFaultVoltage: parseNutNumber(vars['input.voltage.fault']),
     outputVoltage: parseNutNumber(vars['output.voltage']),
     outputFrequency: parseNutNumber(vars['output.frequency']),
     loadPercent,
@@ -181,6 +206,8 @@ export function downsampleSamples(samples: UpsHistorySample[], bucketMs: number)
 
 let currentStatus: UpsStatus | null = null;
 let previousFlags: string[] | null = null;
+let previousSnapshot: UpsSnapshot | null = null;
+let sagArmed = true;
 let openOutageMinVoltage: number | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let lastPruneAt = 0;
@@ -229,6 +256,20 @@ export async function pollUpsOnce(onError: (error: unknown) => void = () => {}):
       const transitions = detectTransition(previousFlags, flags);
       await handleTransitions(transitions, status);
       previousFlags = flags;
+
+      const snapshot: UpsSnapshot = {
+        state: status.state,
+        flags: status.flags,
+        alarm: status.alarm,
+        inputVoltage: status.inputVoltage,
+        inputFaultVoltage: status.inputFaultVoltage,
+      };
+      const detection = detectUpsEvents(previousSnapshot, snapshot, sagArmed);
+      sagArmed = detection.sagArmed;
+      previousSnapshot = snapshot;
+      for (const event of detection.events) {
+        await addUpsEvent(event.type, event.message);
+      }
 
       if (flags.includes('OB') && status.batteryVoltage !== null) {
         if (openOutageMinVoltage === null || status.batteryVoltage < openOutageMinVoltage) {

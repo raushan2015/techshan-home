@@ -86,12 +86,22 @@ export const brandingConfigSchema = z.object({
   logoUpdatedAt: z.string().nullable(),
 });
 
+export const upsStatusFlagsSchema = z.object({
+  bypassActive: z.boolean(),
+  avrMode: z.enum(['trim', 'boost']).nullable(),
+  testInProgress: z.boolean(),
+  shutdownPending: z.boolean(),
+  replaceBattery: z.boolean(),
+});
+
 export const upsStatusSchema = z.object({
   state: z.enum(['online', 'on-battery', 'low-battery', 'unavailable']),
   statusFlags: z.array(z.string()),
   statusText: z.string(),
+  flags: upsStatusFlagsSchema,
+  alarm: z.string().nullable(),
   inputVoltage: z.number().nullable(),
-  inputVoltageFault: z.number().nullable(),
+  inputFaultVoltage: z.number().nullable(),
   outputVoltage: z.number().nullable(),
   outputFrequency: z.number().nullable(),
   loadPercent: z.number().nullable(),
@@ -125,7 +135,10 @@ export const upsHistorySchema = z.object({
 export const upsEventSchema = z.object({
   id: z.string(),
   time: z.string(),
-  type: z.enum(['mains-lost', 'mains-restored', 'low-battery', 'battery-ok', 'self-test', 'control', 'info']),
+  type: z.enum([
+    'mains-lost', 'mains-restored', 'low-battery', 'battery-ok', 'self-test', 'control', 'info',
+    'voltage-sag', 'bypass', 'shutdown-pending', 'alarm',
+  ]),
   message: z.string(),
 });
 
@@ -166,3 +179,24 @@ export const upsAutomationSchema = z.object({
 });
 
 export const upsTimerKindSchema = z.enum(['shutdown', 'restart']);
+
+export const upsDeviceSettingSchema = z.object({
+  name: z.string(),
+  label: z.string(),
+  description: z.string(),
+  unit: z.string().nullable(),
+  min: z.number(),
+  max: z.number(),
+  value: z.number().nullable(),
+});
+
+export const upsDeviceSettingsResponseSchema = z.object({
+  settings: z.array(upsDeviceSettingSchema),
+});
+
+export const upsDeviceSettingUpdateSchema = z.object({
+  name: z.string(),
+  requestedValue: z.number(),
+  value: z.number().nullable(),
+  verified: z.boolean(),
+});

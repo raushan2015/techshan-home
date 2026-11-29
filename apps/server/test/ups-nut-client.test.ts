@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseNutCommands, parseNutVars } from '../src/modules/ups/nut-client';
+import { parseNutCommands, parseNutVars, quoteNutValue } from '../src/modules/ups/nut-client';
 import {
   buildUpsStatus,
   detectTransition,
   downsampleSamples,
   estimateChargePercent,
+  parseUpsFlags,
   statusFlags,
 } from '../src/modules/ups/service';
 import { defaultUpsSettings, type UpsHistorySample } from '../src/modules/ups/types';
@@ -57,6 +58,29 @@ describe('statusFlags / detectTransition', () => {
   });
 });
 
+describe('parseUpsFlags', () => {
+  it('decodes bypass / AVR / test / shutdown / replace-battery tokens', () => {
+    expect(parseUpsFlags(['OL', 'BYPASS'])).toEqual({
+      bypassActive: true, avrMode: null, testInProgress: false, shutdownPending: false, replaceBattery: false,
+    });
+    expect(parseUpsFlags(['OL', 'TRIM']).avrMode).toBe('trim');
+    expect(parseUpsFlags(['OL', 'BOOST']).avrMode).toBe('boost');
+    expect(parseUpsFlags(['OL', 'CAL', 'FSD', 'RB'])).toEqual({
+      bypassActive: false, avrMode: null, testInProgress: true, shutdownPending: true, replaceBattery: true,
+    });
+    expect(parseUpsFlags([])).toEqual({
+      bypassActive: false, avrMode: null, testInProgress: false, shutdownPending: false, replaceBattery: false,
+    });
+  });
+});
+
+describe('quoteNutValue', () => {
+  it('quotes values and escapes quotes and backslashes', () => {
+    expect(quoteNutValue('30')).toBe('"30"');
+    expect(quoteNutValue('a"b\\c')).toBe('"a\\"b\\\\c"');
+  });
+});
+
 describe('buildUpsStatus', () => {
   it('builds an online status with derived values', () => {
     const status = buildUpsStatus({
@@ -86,6 +110,26 @@ describe('buildUpsStatus', () => {
     expect(estimateChargePercent(52.0, defaultUpsSettings)).toBe(100);
     expect(estimateChargePercent(46.8, defaultUpsSettings)).toBe(50);
     expect(estimateChargePercent(null, defaultUpsSettings)).toBeNull();
+  });
+
+  it('surfaces the latched fault voltage, structured flags and alarm', () => {
+    const status = buildUpsStatus({
+      'ups.status': 'OL BOOST',
+      'input.voltage': '213.7',
+      'input.voltage.fault': '149.0',
+      'ups.alarm': 'UPS selftest failed!',
+    }, defaultUpsSettings, null);
+    expect(status.inputFaultVoltage).toBe(149.0);
+    expect(status.inputVoltage).toBe(213.7);
+    expect(status.flags.avrMode).toBe('boost');
+    expect(status.alarm).toBe('UPS selftest failed!');
+
+    const calm = buildUpsStatus({ 'ups.status': 'OL' }, defaultUpsSettings, null);
+    expect(calm.inputFaultVoltage).toBeNull();
+    expect(calm.alarm).toBeNull();
+    expect(calm.flags).toEqual({
+      bypassActive: false, avrMode: null, testInProgress: false, shutdownPending: false, replaceBattery: false,
+    });
   });
 
   it('reports on-battery and unavailable states', () => {

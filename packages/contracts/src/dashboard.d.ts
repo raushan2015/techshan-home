@@ -90,12 +90,23 @@ export type BrandingConfig = {
 };
 export declare const brandingConfigSchema: z.ZodType<BrandingConfig>;
 
+export type UpsStatusFlags = {
+  bypassActive: boolean;
+  avrMode: 'trim' | 'boost' | null;
+  testInProgress: boolean;
+  shutdownPending: boolean;
+  replaceBattery: boolean;
+};
+export declare const upsStatusFlagsSchema: z.ZodType<UpsStatusFlags>;
+
 export type UpsStatus = {
   state: 'online' | 'on-battery' | 'low-battery' | 'unavailable';
   statusFlags: string[];
   statusText: string;
+  flags: UpsStatusFlags;
+  alarm: string | null;
   inputVoltage: number | null;
-  inputVoltageFault: number | null;
+  inputFaultVoltage: number | null;
   outputVoltage: number | null;
   outputFrequency: number | null;
   loadPercent: number | null;
@@ -133,7 +144,18 @@ export declare const upsHistorySchema: z.ZodType<UpsHistory>;
 export type UpsEvent = {
   id: string;
   time: string;
-  type: 'mains-lost' | 'mains-restored' | 'low-battery' | 'battery-ok' | 'self-test' | 'control' | 'info';
+  type:
+    | 'mains-lost'
+    | 'mains-restored'
+    | 'low-battery'
+    | 'battery-ok'
+    | 'self-test'
+    | 'control'
+    | 'info'
+    | 'voltage-sag'
+    | 'bypass'
+    | 'shutdown-pending'
+    | 'alarm';
   message: string;
 };
 export declare const upsEventSchema: z.ZodType<UpsEvent>;
@@ -181,3 +203,27 @@ export declare const upsAutomationSchema: z.ZodType<UpsAutomation>;
 
 export type UpsTimerKind = 'shutdown' | 'restart';
 export declare const upsTimerKindSchema: z.ZodType<UpsTimerKind>;
+
+export type UpsDeviceSetting = {
+  name: string;
+  label: string;
+  description: string;
+  unit: string | null;
+  min: number;
+  max: number;
+  value: number | null;
+};
+export declare const upsDeviceSettingSchema: z.ZodType<UpsDeviceSetting>;
+
+export type UpsDeviceSettingsResponse = {
+  settings: UpsDeviceSetting[];
+};
+export declare const upsDeviceSettingsResponseSchema: z.ZodType<UpsDeviceSettingsResponse>;
+
+export type UpsDeviceSettingUpdate = {
+  name: string;
+  requestedValue: number;
+  value: number | null;
+  verified: boolean;
+};
+export declare const upsDeviceSettingUpdateSchema: z.ZodType<UpsDeviceSettingUpdate>;
