@@ -22,6 +22,7 @@ import { registerSystemRoutes } from './modules/system/monitoring-routes.js';
 import { registerNotificationRoutes } from './modules/notifications/routes.js';
 import { registerWebhookRoutes } from './modules/webhooks/routes.js';
 import { registerWidgetRoutes } from './modules/widgets/routes.js';
+import { registerLayoutRoutes } from './modules/layout/routes.js';
 import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
@@ -91,6 +92,7 @@ await registerSystemRoutes(server);
 await registerNotificationRoutes(server);
 await registerWebhookRoutes(server);
 await registerWidgetRoutes(server);
+await registerLayoutRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
