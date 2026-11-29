@@ -3,11 +3,16 @@ import { dashboardStatusSchema, type WeatherSnapshot } from '@techshan/contracts
 import { getWeatherSnapshot } from '../weather/service.js';
 import { getCalendarIntegrationState } from '../calendar/service.js';
 import { getImmichStatus } from '../immich/service.js';
+import { getUpsStatus } from '../ups/service.js';
 
 export function mapWeatherIntegrationState(state: WeatherSnapshot['state']): 'connected' | 'not-configured' | 'unavailable' {
   if (state === 'ready' || state === 'stale') return 'connected';
   if (state === 'not-configured') return 'not-configured';
   return 'unavailable';
+}
+
+export function mapUpsIntegrationState(state: 'online' | 'on-battery' | 'low-battery' | 'unavailable'): 'connected' | 'unavailable' {
+  return state === 'unavailable' ? 'unavailable' : 'connected';
 }
 
 export async function registerDashboardRoutes(server: FastifyInstance) {
@@ -40,23 +45,25 @@ export async function registerDashboardRoutes(server: FastifyInstance) {
             weather: { type: 'string', enum: ['connected', 'not-configured', 'unavailable'] },
             calendar: { type: 'string', enum: ['connected', 'not-configured', 'unavailable'] },
             photos: { type: 'string', enum: ['connected', 'not-configured', 'unavailable'] },
+            ups: { type: 'string', enum: ['connected', 'not-configured', 'unavailable'] },
           },
-          required: ['weather', 'calendar', 'photos'],
+          required: ['weather', 'calendar', 'photos', 'ups'],
         },
       },
     },
   }, async () => {
     try {
-      const [weather, calendar, immich] = await Promise.all([getWeatherSnapshot(), getCalendarIntegrationState(), getImmichStatus()]);
+      const [weather, calendar, immich, ups] = await Promise.all([getWeatherSnapshot(), getCalendarIntegrationState(), getImmichStatus(), getUpsStatus()]);
       return dashboardStatusSchema.parse({
         weather: mapWeatherIntegrationState(weather.state),
         calendar,
         photos: immich.connected ? 'connected' : immich.configured ? 'unavailable' : 'not-configured',
+        ups: mapUpsIntegrationState(ups.state),
       });
     } catch {
       // The status endpoint must stay up even when an integration module fails
       // unexpectedly; report every integration as unavailable instead of 500.
-      return dashboardStatusSchema.parse({ weather: 'unavailable', calendar: 'unavailable', photos: 'unavailable' });
+      return dashboardStatusSchema.parse({ weather: 'unavailable', calendar: 'unavailable', photos: 'unavailable', ups: 'unavailable' });
     }
   });
 }

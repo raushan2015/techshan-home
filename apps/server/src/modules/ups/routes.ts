@@ -1,0 +1,326 @@
+/**
+ * REST routes for the UPS dashboard. Registered under `/api/v1/ups/*`.
+ * Handlers stay thin: validation here, work in service/controls/automation.
+ */
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import {
+  upsAutomationSchema,
+  upsEventsResponseSchema,
+  upsHistorySchema,
+  upsSettingsSchema,
+  upsStatusSchema,
+  type UpsHistoryRange,
+} from '@techshan/contracts/dashboard';
+import { getUpsEvents, getUpsHistory, getUpsStatus, pollUpsOnce } from './service.js';
+import { runUpsControl, UpsControlError } from './controls.js';
+import { NutError } from './nut-client.js';
+import { cancelUpsTimer, getUpsAutomation, saveUpsSelfTest, startUpsTimer } from './automation.js';
+import { loadUpsStore, saveUpsStore } from './store.js';
+
+const errorResponse = {
+  type: 'object',
+  properties: { error: { type: 'string' } },
+  required: ['error'],
+} as const;
+
+const nullableNumber = { anyOf: [{ type: 'number' }, { type: 'null' }] } as const;
+const nullableString = { anyOf: [{ type: 'string' }, { type: 'null' }] } as const;
+
+const upsStatusResponse = {
+  type: 'object',
+  properties: {
+    state: { type: 'string', enum: ['online', 'on-battery', 'low-battery', 'unavailable'] },
+    statusFlags: { type: 'array', items: { type: 'string' } },
+    statusText: { type: 'string' },
+    inputVoltage: nullableNumber,
+    inputVoltageFault: nullableNumber,
+    outputVoltage: nullableNumber,
+    outputFrequency: nullableNumber,
+    loadPercent: nullableNumber,
+    loadWatts: nullableNumber,
+    vaRating: nullableNumber,
+    batteryVoltage: nullableNumber,
+    batteryChargePercent: nullableNumber,
+    batteryVoltageNominal: nullableNumber,
+    beeperStatus: nullableString,
+    estimatedRuntimeMinutes: nullableNumber,
+    autoShutdownArmed: { type: 'boolean' },
+    updatedAt: nullableString,
+  },
+  required: [
+    'state', 'statusFlags', 'statusText', 'inputVoltage', 'inputVoltageFault', 'outputVoltage',
+    'outputFrequency', 'loadPercent', 'loadWatts', 'vaRating', 'batteryVoltage',
+    'batteryChargePercent', 'batteryVoltageNominal', 'beeperStatus', 'estimatedRuntimeMinutes',
+    'autoShutdownArmed', 'updatedAt',
+  ],
+} as const;
+
+const historyResponse = {
+  type: 'object',
+  properties: {
+    range: { type: 'string', enum: ['24h', '7d', '30d'] },
+    points: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          time: { type: 'string' },
+          inputVoltage: nullableNumber,
+          outputVoltage: nullableNumber,
+          loadPercent: nullableNumber,
+          batteryVoltage: nullableNumber,
+          batteryChargePercent: nullableNumber,
+        },
+        required: ['time', 'inputVoltage', 'outputVoltage', 'loadPercent', 'batteryVoltage', 'batteryChargePercent'],
+      },
+    },
+  },
+  required: ['range', 'points'],
+} as const;
+
+const settingsResponse = {
+  type: 'object',
+  properties: {
+    lowBatteryThresholdPct: { type: 'number' },
+    autoShutdown: { type: 'boolean' },
+    batteryVoltageLow: { type: 'number' },
+    batteryVoltageHigh: { type: 'number' },
+  },
+  required: ['lowBatteryThresholdPct', 'autoShutdown', 'batteryVoltageLow', 'batteryVoltageHigh'],
+} as const;
+
+const automationResponse = {
+  type: 'object',
+  properties: {
+    selfTest: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        weekday: { type: 'number' },
+        time: { type: 'string' },
+      },
+      required: ['enabled', 'weekday', 'time'],
+    },
+    activeTimer: {
+      anyOf: [
+        {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', enum: ['shutdown', 'restart'] },
+            command: { type: 'string', enum: ['shutdown.stayoff', 'shutdown.return'] },
+            expiresAt: { type: 'string' },
+          },
+          required: ['kind', 'command', 'expiresAt'],
+        },
+        { type: 'null' },
+      ],
+    },
+  },
+  required: ['selfTest', 'activeTimer'],
+} as const;
+
+function sendError(reply: FastifyReply, error: unknown) {
+  if (error instanceof UpsControlError) return reply.code(error.statusCode).send({ error: error.message });
+  if (error instanceof NutError) return reply.code(502).send({ error: error.message });
+  return reply.code(500).send({ error: 'UPS request failed unexpectedly.' });
+}
+
+export async function registerUpsRoutes(server: FastifyInstance) {
+  server.get('/api/v1/ups/status', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get live UPS status',
+      description: 'Returns the latest polled state of the NUT-monitored inverter: voltages, load, battery, beeper and status flags.',
+      response: { 200: { description: 'Current UPS status.', ...upsStatusResponse } },
+    },
+  }, async () => upsStatusSchema.parse(await getUpsStatus()));
+
+  server.get('/api/v1/ups/history', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get stored UPS history',
+      description: 'Returns downsampled history samples recorded once a minute and kept for 30 days.',
+      querystring: {
+        type: 'object',
+        properties: { range: { type: 'string', enum: ['24h', '7d', '30d'] } },
+      },
+      response: {
+        200: { description: 'History points for the requested range.', ...historyResponse },
+        400: { description: 'Invalid range.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const range = ((request.query as { range?: string }).range ?? '24h') as UpsHistoryRange;
+    if (!['24h', '7d', '30d'].includes(range)) return reply.code(400).send({ error: 'Range must be 24h, 7d or 30d.' });
+    return upsHistorySchema.parse(await getUpsHistory(range));
+  });
+
+  server.get('/api/v1/ups/events', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get UPS events and outage statistics',
+      description: 'Returns the UPS event log, outage records, and summary statistics (total outages, outages this month, total backup time).',
+      response: { 200: { description: 'Events, outages and stats.' } },
+    },
+  }, async () => upsEventsResponseSchema.parse(await getUpsEvents()));
+
+  server.post('/api/v1/ups/controls/:command', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Send a control command to the UPS',
+      description: 'Issues a NUT instant command (beeper.toggle, test.battery.start.quick, load.on, load.off, shutdown.return, shutdown.stayoff, shutdown.stop). Power-cutting commands require { "confirm": true }.',
+      params: {
+        type: 'object',
+        properties: { command: { type: 'string' } },
+        required: ['command'],
+      },
+      body: {
+        type: 'object',
+        properties: { confirm: { type: 'boolean' } },
+      },
+      response: {
+        200: { description: 'Command accepted.', type: 'object', properties: { ok: { type: 'boolean' }, command: { type: 'string' } }, required: ['ok', 'command'] },
+        400: { description: 'Unknown command or missing confirmation.', ...errorResponse },
+        502: { description: 'upsd did not accept the command.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const { command } = request.params as { command: string };
+    const confirm = (request.body as { confirm?: unknown } | null)?.confirm === true;
+    try {
+      const result = await runUpsControl(command, confirm);
+      void pollUpsOnce();
+      return { ok: true, command: result.command };
+    } catch (error) {
+      return sendError(reply, error);
+    }
+  });
+
+  server.get('/api/v1/ups/settings', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get UPS dashboard settings',
+      description: 'Returns the low-battery threshold, auto-shutdown flag, and battery voltages used for charge/runtime estimation.',
+      response: { 200: { description: 'Current UPS settings.', ...settingsResponse } },
+    },
+  }, async () => {
+    const doc = await loadUpsStore();
+    return upsSettingsSchema.parse(doc.settings);
+  });
+
+  server.put('/api/v1/ups/settings', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Save UPS dashboard settings',
+      description: 'Saves estimation/shutdown settings used by the UPS dashboard service.',
+      body: settingsResponse,
+      response: {
+        200: { description: 'Saved settings.', ...settingsResponse },
+        400: { description: 'Invalid settings.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const parsed = upsSettingsSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid UPS settings.' });
+    const doc = await loadUpsStore();
+    doc.settings = parsed.data;
+    await saveUpsStore(doc);
+    void pollUpsOnce();
+    return parsed.data;
+  });
+
+  server.get('/api/v1/ups/automation', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get UPS automation state',
+      description: 'Returns the weekly self-test schedule and any pending shutdown/restart timer.',
+      response: { 200: { description: 'Automation state.', ...automationResponse } },
+    },
+  }, async () => {
+    const { automation, activeTimer } = await getUpsAutomation();
+    return { ...automation, activeTimer };
+  });
+
+  server.put('/api/v1/ups/automation', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Save the UPS self-test schedule',
+      description: 'Saves the weekly battery self-test schedule (weekday + local time + enabled).',
+      body: {
+        type: 'object',
+        properties: {
+          selfTest: {
+            type: 'object',
+            properties: {
+              enabled: { type: 'boolean' },
+              weekday: { type: 'number', minimum: 0, maximum: 6 },
+              time: { type: 'string', pattern: '^\\d{2}:\\d{2}$' },
+            },
+            required: ['enabled', 'weekday', 'time'],
+          },
+        },
+        required: ['selfTest'],
+      },
+      response: {
+        200: { description: 'Saved automation state.', ...automationResponse },
+        400: { description: 'Invalid automation settings.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const parsed = upsAutomationSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid automation settings.' });
+    const automation = await saveUpsSelfTest(parsed.data.selfTest);
+    const { activeTimer } = await getUpsAutomation();
+    return { ...automation, activeTimer };
+  });
+
+  server.post('/api/v1/ups/timers', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Start or cancel a UPS timer',
+      description: 'Starts a shutdown timer (shutdown.stayoff on expiry) or restart timer (shutdown.return on expiry), or cancels the pending timer.',
+      body: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['start', 'cancel'] },
+          kind: { type: 'string', enum: ['shutdown', 'restart'] },
+          minutes: { type: 'number', minimum: 1, maximum: 1440 },
+        },
+        required: ['action'],
+      },
+      response: {
+        200: { description: 'Timer state after the change.', ...automationResponse },
+        400: { description: 'Invalid timer request.', ...errorResponse },
+        502: { description: 'upsd did not accept the command.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const body = request.body as { action?: string; kind?: string; minutes?: number };
+    try {
+      if (body.action === 'cancel') {
+        await cancelUpsTimer();
+      } else if (body.action === 'start' && (body.kind === 'shutdown' || body.kind === 'restart') && typeof body.minutes === 'number') {
+        await startUpsTimer(body.kind, body.minutes);
+      } else {
+        return reply.code(400).send({ error: 'Provide action "start" with kind and minutes, or action "cancel".' });
+      }
+      const { automation, activeTimer } = await getUpsAutomation();
+      return { ...automation, activeTimer };
+    } catch (error) {
+      return sendError(reply, error);
+    }
+  });
+
+  server.delete('/api/v1/ups/timers', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Cancel the pending UPS timer',
+      description: 'Cancels a pending shutdown/restart timer, if any.',
+      response: { 200: { description: 'Timer state after cancelling.', ...automationResponse } },
+    },
+  }, async () => {
+    await cancelUpsTimer();
+    const { automation, activeTimer } = await getUpsAutomation();
+    return { ...automation, activeTimer };
+  });
+}

@@ -34,6 +34,7 @@ const initialStatus: DashboardStatus = {
   weather: 'not-configured',
   calendar: 'not-configured',
   photos: 'not-configured',
+  ups: 'not-configured',
 };
 
 export async function loadDashboardStatus(): Promise<DashboardStatus> {
