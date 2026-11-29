@@ -1,8 +1,8 @@
 /**
- * UPS service: polls upsd once a minute, keeps the latest status in
- * memory, appends history samples, and turns status-flag transitions
- * into events and outage records. The automation scheduler is ticked
- * from the same loop (see automation.ts).
+ * UPS service: polls upsd every 3 seconds, keeps the latest status in
+ * memory, records a history sample once a minute, and turns status-flag
+ * transitions into events and outage records. The automation scheduler
+ * is ticked from the same loop (see automation.ts).
  */
 import type {
   UpsEventsResponse,
@@ -26,7 +26,9 @@ import {
 import { tickAutomation } from './automation.js';
 import type { NutVars, UpsHistorySample } from './types.js';
 
-export const UPS_POLL_INTERVAL_MS = 60_000;
+export const UPS_POLL_INTERVAL_MS = 3_000;
+/** History is recorded far less often than the live poll: about one sample a minute. */
+export const UPS_HISTORY_SAMPLE_INTERVAL_MS = 60_000;
 
 /* ------------------------------ pure helpers ------------------------------ */
 
@@ -182,6 +184,7 @@ let previousFlags: string[] | null = null;
 let openOutageMinVoltage: number | null = null;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 let lastPruneAt = 0;
+let lastHistorySampleAt = 0;
 let polling = false;
 
 async function handleTransitions(transitions: UpsTransition[], status: UpsStatus): Promise<void> {
@@ -234,15 +237,18 @@ export async function pollUpsOnce(onError: (error: unknown) => void = () => {}):
         }
       }
 
-      await appendHistorySample({
-        time: now.getTime(),
-        inputVoltage: status.inputVoltage,
-        outputVoltage: status.outputVoltage,
-        loadPercent: status.loadPercent,
-        batteryVoltage: status.batteryVoltage,
-        batteryChargePercent: status.batteryChargePercent,
-        onBattery: flags.includes('OB'),
-      });
+      if (now.getTime() - lastHistorySampleAt >= UPS_HISTORY_SAMPLE_INTERVAL_MS) {
+        lastHistorySampleAt = now.getTime();
+        await appendHistorySample({
+          time: now.getTime(),
+          inputVoltage: status.inputVoltage,
+          outputVoltage: status.outputVoltage,
+          loadPercent: status.loadPercent,
+          batteryVoltage: status.batteryVoltage,
+          batteryChargePercent: status.batteryChargePercent,
+          onBattery: flags.includes('OB'),
+        });
+      }
 
       if (now.getTime() - lastPruneAt > 60 * 60 * 1000) {
         lastPruneAt = now.getTime();

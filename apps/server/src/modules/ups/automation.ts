@@ -3,7 +3,7 @@
  * shutdown / restart timers.
  *
  * There is no separate scheduler process — `tickAutomation` is called
- * from the service polling loop (every minute) and simply checks the
+ * from the service polling loop (every 3 seconds) and simply checks the
  * persisted state in ups-settings.json. Timers therefore survive app
  * restarts: if a timer expired while the app was down, it fires on the
  * first tick after startup.
@@ -79,7 +79,7 @@ export async function tickAutomation(now: Date): Promise<void> {
   const doc = await loadUpsStore();
 
   // Expired one-shot timer: clear first so a failing command cannot
-  // re-fire every minute, then issue it.
+  // re-fire on every poll, then issue it.
   if (doc.activeTimer && new Date(doc.activeTimer.expiresAt).getTime() <= now.getTime()) {
     const timer = doc.activeTimer;
     doc.activeTimer = null;

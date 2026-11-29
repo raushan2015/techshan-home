@@ -1,12 +1,12 @@
 /**
  * Polling store for the UPS page. Refreshes status, history and events
- * together every 10 seconds while the page (or another consumer) has it
+ * together every 3 seconds while the page (or another consumer) has it
  * started; components just read the `$state` fields.
  */
 import type { UpsEventsResponse, UpsHistory, UpsHistoryRange, UpsStatus } from '@techshan/contracts/dashboard';
 import { loadUpsEvents, loadUpsHistory, loadUpsStatus } from '../../services/ups-api';
 
-const REFRESH_INTERVAL_MS = 10_000;
+const REFRESH_INTERVAL_MS = 3_000;
 
 class UpsStore {
   status = $state<UpsStatus | null>(null);
