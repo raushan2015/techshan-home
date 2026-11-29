@@ -29,6 +29,7 @@ import {
   updateOpenOutage,
 } from './store.js';
 import { tickAutomation } from './automation.js';
+import { handleUpsTransition } from '../notifications/ups-bridge.js';
 import type { NutVars, UpsHistorySample } from './types.js';
 
 export const UPS_POLL_INTERVAL_MS = 1_000;
@@ -215,21 +216,21 @@ let lastPruneAt = 0;
 let lastHistorySampleAt = 0;
 let polling = false;
 
-async function handleTransitions(transitions: UpsTransition[], status: UpsStatus): Promise<void> {
+async function handleTransitions(transitions: UpsTransition[], status: UpsStatus, onError: (error: unknown) => void = () => {}): Promise<void> {
   for (const transition of transitions) {
     if (transition === 'mains-lost') {
       await startUpsOutage();
       openOutageMinVoltage = status.batteryVoltage;
       await addUpsEvent('mains-lost', 'Mains power lost — running on battery.');
+      await handleUpsTransition('mains-lost', 'Mains power lost — running on battery.').catch(onError);
     } else if (transition === 'mains-restored') {
       const closed = await closeUpsOutage();
       openOutageMinVoltage = null;
-      await addUpsEvent(
-        'mains-restored',
-        closed?.durationSeconds != null
-          ? `Mains power restored after ${closed.durationSeconds}s on battery.`
-          : 'Mains power restored.',
-      );
+      const restoredMessage = closed?.durationSeconds != null
+        ? `Mains power restored after ${closed.durationSeconds}s on battery.`
+        : 'Mains power restored.';
+      await addUpsEvent('mains-restored', restoredMessage);
+      await handleUpsTransition('mains-restored', restoredMessage).catch(onError);
     } else if (transition === 'low-battery') {
       await addUpsEvent('low-battery', 'Battery is low — auto-shutdown may follow if mains does not return.');
     } else if (transition === 'battery-ok') {
@@ -257,7 +258,7 @@ export async function pollUpsOnce(onError: (error: unknown) => void = () => {}):
 
     if (vars) {
       const transitions = detectTransition(previousFlags, flags);
-      await handleTransitions(transitions, status);
+      await handleTransitions(transitions, status, onError);
       previousFlags = flags;
 
       const snapshot: UpsSnapshot = {

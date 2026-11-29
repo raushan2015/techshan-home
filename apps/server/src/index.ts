@@ -19,6 +19,8 @@ import { registerUpsRoutes } from './modules/ups/routes.js';
 import { startUpsPollingLoop, stopUpsPollingLoop } from './modules/ups/service.js';
 import { initUpsConnection } from './modules/ups/connection.js';
 import { registerSystemRoutes } from './modules/system/monitoring-routes.js';
+import { registerNotificationRoutes } from './modules/notifications/routes.js';
+import { registerWebhookRoutes } from './modules/webhooks/routes.js';
 import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
@@ -41,6 +43,8 @@ await server.register(swagger, {
       { name: 'Immich Photos', description: 'Immich server connection, selected albums, and authorized slideshow photos.' },
       { name: 'Branding', description: 'Shared brand name and logo for every dashboard screen.' },
       { name: 'UPS', description: 'Live NUT inverter status, history, controls, settings and automation.' },
+      { name: 'Notifications', description: 'The shared dashboard notification inbox.' },
+      { name: 'Webhooks', description: 'Push notifications and live values into the dashboard with simple HTTP calls.' },
     ],
   },
 });
@@ -82,6 +86,8 @@ await registerImmichRoutes(server);
 await registerBrandingRoutes(server);
 await registerUpsRoutes(server);
 await registerSystemRoutes(server);
+await registerNotificationRoutes(server);
+await registerWebhookRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
