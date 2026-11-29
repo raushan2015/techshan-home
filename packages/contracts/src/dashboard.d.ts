@@ -295,6 +295,7 @@ export declare const upsDetectResponseSchema: z.ZodType<UpsDetectResponse>;
 
 export type SystemDisk = {
   mount: string;
+  label: string;
   totalBytes: number;
   usedBytes: number;
   percent: number;

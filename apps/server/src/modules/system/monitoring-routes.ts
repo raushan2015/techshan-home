@@ -46,11 +46,12 @@ const statsObject = {
         type: 'object',
         properties: {
           mount: { type: 'string' },
+          label: { type: 'string' },
           totalBytes: { type: 'number' },
           usedBytes: { type: 'number' },
           percent: { type: 'number' },
         },
-        required: ['mount', 'totalBytes', 'usedBytes', 'percent'],
+        required: ['mount', 'label', 'totalBytes', 'usedBytes', 'percent'],
       },
     },
     network: {

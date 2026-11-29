@@ -10,9 +10,8 @@
  * honestly ("App processes", not "Processes").
  */
 import { existsSync } from 'node:fs';
-import { readFile, readdir, statfs } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import type {
-  SystemDisk,
   SystemHistoryPoint,
   SystemProcess,
   SystemStats,
@@ -34,12 +33,11 @@ import {
   type CpuTimes,
   type NetDevCounters,
 } from './procfs.js';
+import { sampleDisks } from './disks.js';
 
 export const SYSTEM_SAMPLE_INTERVAL_MS = 5_000;
 /** ~30 minutes of history at the 5 s sampling cadence. */
 export const SYSTEM_HISTORY_LIMIT = 360;
-/** Candidate mounts for the disk tiles; ones that do not exist are skipped. */
-const DISK_MOUNTS = ['/', '/app/data', '/DATA/sdcard'];
 /** Linux page size on every platform this runs on (x86_64 / arm64). */
 const PAGE_SIZE_BYTES = 4096;
 const TOP_PROCESS_COUNT = 8;
@@ -61,29 +59,6 @@ async function readText(path: string): Promise<string | null> {
   }
 }
 
-async function sampleDisks(): Promise<SystemDisk[]> {
-  const disks: SystemDisk[] = [];
-  const seenFilesystems = new Set<string>();
-  for (const mount of DISK_MOUNTS) {
-    try {
-      const stats = await statfs(mount);
-      const totalBytes = stats.blocks * stats.bsize;
-      const freeBytes = stats.bfree * stats.bsize;
-      if (totalBytes <= 0) continue;
-      // / and /app/data are the same filesystem in the container (the
-      // data volume lives on the host root disk) — report it once.
-      const fingerprint = `${stats.blocks}:${stats.bfree}`;
-      if (seenFilesystems.has(fingerprint)) continue;
-      seenFilesystems.add(fingerprint);
-      const usedBytes = totalBytes - freeBytes;
-      disks.push({ mount, totalBytes, usedBytes, percent: round1((usedBytes / totalBytes) * 100) });
-    } catch {
-      // Mount not visible from here (e.g. the SD card inside the
-      // container) — skip it rather than inventing numbers.
-    }
-  }
-  return disks;
-}
 
 type ProcessSample = { at: number; jiffiesByIncarnation: Map<string, number> };
 

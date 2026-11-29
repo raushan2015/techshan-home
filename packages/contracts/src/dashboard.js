@@ -261,6 +261,7 @@ export const upsDetectResponseSchema = z.object({
 
 export const systemDiskSchema = z.object({
   mount: z.string(),
+  label: z.string(),
   totalBytes: z.number(),
   usedBytes: z.number(),
   percent: z.number(),

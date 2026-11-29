@@ -42,6 +42,13 @@ services:
       # Host tmux socket directory (AI sessions widget; the tmux
       # protocol needs write access to the socket file itself).
       - /tmp/tmux-0:/host/tmux-0
+      # Host drives for the Server page's Disks card — READ-ONLY bind
+      # mounts; the app only ever statfs()es them, never writes. If a
+      # host mount is down (SD card out, rclone stopped), its path
+      # falls back to the root filesystem and the sampler dedupes it.
+      - /DATA/sdcard:/host/sdcard:ro
+      - /DATA/google-drive:/host/google-drive:ro
+      - /boot:/host/boot:ro
     healthcheck:
       test:
         - CMD
