@@ -237,3 +237,50 @@
 .wdg-feed-edit { display: flex; gap: 8px; }
 .wdg-feed-edit .wdg-input { flex: 1; }
 .wdg-feed-edit .wdg-btn { flex: none; }
+
+/* Phase 5: Wake-on-LAN, AI sessions, camera */
+.wdg-wol-form { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.07); padding-top: 14px; }
+
+.wdg-device-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wdg-device-list li {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px; padding: 9px 12px;
+}
+.wdg-device-meta { display: grid; gap: 1px; margin-right: auto; min-width: 0; }
+.wdg-device-meta b { font-size: 13px; }
+.wdg-device-meta span { font-size: 11px; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+
+.wdg-live-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: rgba(255,255,255,.25); display: inline-block; vertical-align: middle;
+}
+.wdg-live-dot.on { background: #34d399; box-shadow: 0 0 6px rgba(52,211,153,.8); }
+
+.wdg-session-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wdg-session-list li {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+  border-radius: 12px; overflow: hidden;
+}
+.wdg-session-head {
+  width: 100%; display: flex; align-items: center; gap: 9px; box-sizing: border-box;
+  background: transparent; border: none; color: #fff; cursor: pointer;
+  padding: 10px 12px; font: inherit; font-size: 13px; text-align: left;
+}
+.wdg-session-head b { font-size: 13px; }
+.wdg-session-cmds { color: #fcd34d; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wdg-session-meta { margin-left: auto; color: rgba(255,255,255,.5); font-size: 11px; white-space: nowrap; }
+.wdg-pane-tail {
+  margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto;
+  border-top: 1px solid rgba(255,255,255,.06); background: rgba(0,0,0,.35);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5;
+  color: rgba(255,255,255,.85); white-space: pre-wrap; word-break: break-word;
+}
+
+.wdg-camera-frame { position: relative; border-radius: 14px; overflow: hidden; background: #17161f; }
+.wdg-camera-frame img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.wdg-camera-down {
+  position: absolute; inset: auto 10px 10px; margin: 0; padding: 8px 11px;
+  background: rgba(20,8,8,.82); border: 1px solid rgba(248,113,113,.4); border-radius: 10px;
+  color: #fca5a5; font-size: 12px;
+}

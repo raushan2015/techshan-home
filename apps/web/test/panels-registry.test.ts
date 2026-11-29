@@ -21,12 +21,12 @@ describe('panel widget registry data', () => {
     }
   });
 
-  it('includes all 13 Phase-3 widgets plus the Phase 1/2 and home cards', () => {
+  it('includes all 13 Phase-3 widgets plus the Phase 1/2, home and Phase 5 cards', () => {
     for (const id of PHASE3_IDS) expect(PANEL_WIDGET_IDS.has(id)).toBe(true);
-    for (const id of ['ups-mini', 'server-mini', 'live-values', 'clock', 'weather', 'calendar']) {
+    for (const id of ['ups-mini', 'server-mini', 'live-values', 'clock', 'weather', 'calendar', 'wol', 'ai-sessions', 'camera']) {
       expect(PANEL_WIDGET_IDS.has(id)).toBe(true);
     }
-    expect(PANEL_WIDGETS).toHaveLength(19);
+    expect(PANEL_WIDGETS).toHaveLength(22);
   });
 
   it('looks metadata up by id', () => {

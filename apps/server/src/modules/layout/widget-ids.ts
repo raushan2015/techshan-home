@@ -21,6 +21,10 @@ export const KNOWN_WIDGET_IDS: ReadonlySet<string> = new Set([
   'air-quality',
   'rates',
   'news',
+  // Phase 5 home tools
+  'wol',
+  'ai-sessions',
+  'camera',
   // Phase 1/2 self-contained cards
   'ups-mini',
   'server-mini',

@@ -30,6 +30,9 @@ import PanelServerMini from './wrappers/PanelServerMini.svelte';
 import PanelSunMoon from './wrappers/PanelSunMoon.svelte';
 import PanelWeather from './wrappers/PanelWeather.svelte';
 import PanelCalendar from './wrappers/PanelCalendar.svelte';
+import WolCard from '../wol/WolCard.svelte';
+import AiSessionsCard from '../aisessions/AiSessionsCard.svelte';
+import CameraCard from '../camera/CameraCard.svelte';
 
 export const PANEL_COMPONENTS: Record<PanelWidgetId, Component> = {
   'pomodoro': PomodoroCard,
@@ -51,6 +54,9 @@ export const PANEL_COMPONENTS: Record<PanelWidgetId, Component> = {
   'clock': ClockCard,
   'weather': PanelWeather,
   'calendar': PanelCalendar,
+  'wol': WolCard,
+  'ai-sessions': AiSessionsCard,
+  'camera': CameraCard,
 };
 
 export type PanelWidgetEntry = PanelWidgetMeta & { component: Component };

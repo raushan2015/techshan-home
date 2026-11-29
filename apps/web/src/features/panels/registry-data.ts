@@ -29,7 +29,10 @@ export type PanelWidgetId =
   | 'live-values'
   | 'clock'
   | 'weather'
-  | 'calendar';
+  | 'calendar'
+  | 'wol'
+  | 'ai-sessions'
+  | 'camera';
 
 export type PanelWidgetMeta = {
   id: PanelWidgetId;
@@ -63,6 +66,10 @@ export const PANEL_WIDGETS: readonly PanelWidgetMeta[] = [
   // Info (Phase 3)
   { id: 'rates', title: 'Exchange rates', category: 'Info', defaultSpan: 4 },
   { id: 'news', title: 'Headlines', category: 'Info', defaultSpan: 6 },
+  // Home tools (Phase 5)
+  { id: 'wol', title: 'Wake-on-LAN', category: 'Home', defaultSpan: 6 },
+  { id: 'ai-sessions', title: 'AI sessions', category: 'Home', defaultSpan: 6 },
+  { id: 'camera', title: 'Camera', category: 'Home', defaultSpan: 6 },
 ];
 
 export const PANEL_WIDGET_IDS: ReadonlySet<string> = new Set(PANEL_WIDGETS.map((widget) => widget.id));

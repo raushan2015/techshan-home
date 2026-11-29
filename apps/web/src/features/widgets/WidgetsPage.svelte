@@ -16,6 +16,9 @@
   import AirQualityCard from './airquality/AirQualityCard.svelte';
   import RatesCard from './rates/RatesCard.svelte';
   import NewsCard from './news/NewsCard.svelte';
+  import WolCard from '../wol/WolCard.svelte';
+  import AiSessionsCard from '../aisessions/AiSessionsCard.svelte';
+  import CameraCard from '../camera/CameraCard.svelte';
   import './widgets.css';
 
   let { onBack }: { onBack: () => void } = $props();
@@ -55,5 +58,8 @@
     <AirQualityCard />
     <RatesCard />
     <NewsCard />
+    <WolCard />
+    <AiSessionsCard />
+    <CameraCard />
   </div>
 </section>
