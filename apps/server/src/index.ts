@@ -21,6 +21,7 @@ import { initUpsConnection } from './modules/ups/connection.js';
 import { registerSystemRoutes } from './modules/system/monitoring-routes.js';
 import { registerNotificationRoutes } from './modules/notifications/routes.js';
 import { registerWebhookRoutes } from './modules/webhooks/routes.js';
+import { registerWidgetRoutes } from './modules/widgets/routes.js';
 import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
@@ -45,6 +46,7 @@ await server.register(swagger, {
       { name: 'UPS', description: 'Live NUT inverter status, history, controls, settings and automation.' },
       { name: 'Notifications', description: 'The shared dashboard notification inbox.' },
       { name: 'Webhooks', description: 'Push notifications and live values into the dashboard with simple HTTP calls.' },
+      { name: 'Widgets', description: 'Widget pack data: shared planner, air quality, exchange rates and news proxies.' },
     ],
   },
 });
@@ -88,6 +90,7 @@ await registerUpsRoutes(server);
 await registerSystemRoutes(server);
 await registerNotificationRoutes(server);
 await registerWebhookRoutes(server);
+await registerWidgetRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
