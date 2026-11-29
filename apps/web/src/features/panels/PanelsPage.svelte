@@ -7,7 +7,10 @@
   import { MAX_PAGES } from './layout-helpers';
   import './panels.css';
 
-  let { onBack }: { onBack: () => void } = $props();
+  // `embedded` renders the page inside the Settings Hub: the back
+  // button and title are hidden (the hub supplies the chrome) but the
+  // Edit/Done actions stay — the layout editor lives in this head row.
+  let { onBack, embedded = false }: { onBack?: () => void; embedded?: boolean } = $props();
 
   let pickerOpen = $state(false);
   let renameDraft = $state<string | null>(null);
@@ -39,9 +42,11 @@
 
 <section class="pnl-panel" aria-label="Panels">
   <div class="pnl-page-head">
-    <button class="pnl-back" onclick={onBack}><ArrowLeft size={15} /> Home</button>
-    <h1>Panels</h1>
-    <span class="pnl-pill">Custom pages</span>
+    {#if !embedded}
+      <button class="pnl-back" onclick={onBack}><ArrowLeft size={15} /> Home</button>
+      <h1>Panels</h1>
+      <span class="pnl-pill">Custom pages</span>
+    {/if}
     <span class="pnl-head-spacer"></span>
     {#if editing}
       <button class="pnl-action pnl-action-primary" onclick={() => void panelsStore.done()}><Check size={16} /> Done</button>

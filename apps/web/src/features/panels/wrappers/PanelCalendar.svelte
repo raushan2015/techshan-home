@@ -18,4 +18,4 @@
   });
 </script>
 
-<EventsCard state={status.calendar} events={calendarEvents.events} onOpenSettings={() => panelNav.openSettings()} />
+<EventsCard state={status.calendar} events={calendarEvents.events} onOpenSettings={() => panelNav.openSettings('calendar')} />

@@ -21,7 +21,10 @@
   import CameraCard from '../camera/CameraCard.svelte';
   import './widgets.css';
 
-  let { onBack }: { onBack: () => void } = $props();
+  // `embedded` renders the page inside the Settings Hub: the hub
+  // supplies the page chrome, so the standalone head (back button and
+  // title) is hidden.
+  let { onBack, embedded = false }: { onBack?: () => void; embedded?: boolean } = $props();
 
   let weather = $state<WeatherSnapshot | null>(null);
 
@@ -36,11 +39,13 @@
 </script>
 
 <section class="wdg-panel" aria-label="Widgets">
-  <div class="wdg-page-head">
-    <button class="wdg-back" onclick={onBack}><ArrowLeft size={15} /> Home</button>
-    <h1>Widgets</h1>
-    <span class="wdg-pill">Widget pack</span>
-  </div>
+  {#if !embedded}
+    <div class="wdg-page-head">
+      <button class="wdg-back" onclick={onBack}><ArrowLeft size={15} /> Home</button>
+      <h1>Widgets</h1>
+      <span class="wdg-pill">Widget pack</span>
+    </div>
+  {/if}
 
   {#if planner.error}<p class="wdg-error">{planner.error}</p>{/if}
 

@@ -5,10 +5,16 @@
  * rendered inside the Dashboard, which owns the view state, so it
  * registers its handlers here on startup and the panel wrappers call
  * them — no prop drilling through the registry.
+ *
+ * Since the Settings Hub merge, "Settings" is a hub section: opening
+ * settings navigates to the hub, optionally at a specific section
+ * (the calendar tile lands on the Google Calendar section).
  */
+import type { HubSectionId } from '../hub/hub-nav';
+
 export type PanelNavHandlers = {
-  go: (view: 'home' | 'ups' | 'server' | 'widgets' | 'panels') => void;
-  openSettings: () => void;
+  go: (view: 'home' | 'ups' | 'server' | 'hub') => void;
+  openSettings: (section?: HubSectionId) => void;
 };
 
 let handlers: PanelNavHandlers = {
@@ -22,5 +28,5 @@ export function setPanelNav(next: PanelNavHandlers): void {
 
 export const panelNav: PanelNavHandlers = {
   go: (view) => handlers.go(view),
-  openSettings: () => handlers.openSettings(),
+  openSettings: (section) => handlers.openSettings(section),
 };
