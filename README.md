@@ -28,6 +28,10 @@ Captured from the running container image.
 
 *UPS / inverter dashboard — live power flow, battery, history, outage log and controls.*
 
+![A custom panel](docs/screenshots/panel-page.jpg)
+
+*A custom panel — your own pages built from any of the dashboard widgets: here, exchange rates, the daily checklist, world clocks, headlines and the UPS summary.*
+
 ## Current implementation
 
 The dashboard follows the photo-first reference with a live local clock, responsive weather and calendar panels, an Immich photo stage, and a Settings drawer. Weather uses Open-Meteo forecasts globally. For Japan, current temperature, humidity, and recent rainfall come from the nearest Japan Meteorological Agency (JMA) observation station, and rain outlook comes from the JMA local forecast. Google Calendar supports read-only OAuth, calendar selection, and a shared event cache. Immich supports server URL and API-key setup in Settings, encrypted key storage, album selection, and a same-origin thumbnail slideshow. **Branding settings let you set a custom dashboard name and upload a logo (PNG/JPEG/WebP, up to 2 MB) shared across every screen.** The server refreshes weather and Immich photo metadata every 10 minutes and calendar events every 5 minutes. Device location uses BigDataCloud in the browser to label the forecast with a city name.
@@ -110,6 +114,115 @@ Verified on a real Prolink PRO3000SFCU (3000 VA, 48 V external battery bank) by 
 - Driver tuning that helped responsiveness: `pollinterval = 1` and `pollfreq = 2` in `ups.conf`.
 - **All outlets on the PRO3000SFCU are backup outlets.** There is no bypass outlet and no software bypass mode: `load.off` and the shutdown commands cut the output rather than passing mains through.
 - NUT 2.8.6 adds a `cypress_drain_quirk` for this USB chip family (draining stale bytes held by the USB bridge). On 2.8.1 we observed no stale-data events.
+
+## Server, widgets and panels
+
+Beyond the home dashboard and the UPS page, the app has grown a small home-panel toolkit: live server monitoring, a notification inbox fed by webhooks, a page of glanceable widgets, and custom panels you can arrange yourself. Everything below is stored on the server (in the `data/` volume) unless noted, so every screen shows the same thing.
+
+### Server monitoring
+
+![Server page](docs/screenshots/server-page.jpg)
+
+*The Server page — host CPU and memory, history, disks, the app's own processes, Docker containers and webhook-pushed live values.*
+
+The **Server** page (top-bar button, plus a summary widget for panels) shows:
+
+- **Host** — CPU and memory for the whole host, load average, uptime and memory available, with a rolling 30-minute CPU/memory history sampled every 5 seconds.
+- **Network** — the app container's own traffic. Honest label: the host's other traffic is not visible from inside the container.
+- **Disks** — the filesystems visible to the app.
+- **App processes** — the top processes inside the app's own container; the host's other processes are not visible from here.
+- **Docker** — the host's containers via the mounted Docker socket, with guarded start/stop/restart. The dashboard's own container cannot be stopped or restarted from here.
+- **Live values** — the latest values pushed in through the webhook endpoint (below), one tile per key.
+
+### Notifications and webhooks
+
+The top-bar bell is a shared notification inbox (unread badge, mark-read, clear-all). UPS mains-lost and mains-restored events post into it automatically, and any script or machine on the network can post with one curl:
+
+```sh
+# A notification in the inbox
+curl -X POST http://localhost:3010/api/v1/hooks/notify \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Backup finished","body":"Nightly backup completed","level":"info"}'
+
+# A live value tile on the Server page (the same key overwrites)
+curl -X POST http://localhost:3010/api/v1/hooks/value \
+  -H 'Content-Type: application/json' \
+  -d '{"key":"greenhouse.temp","label":"Greenhouse","value":21.4,"unit":"°C"}'
+```
+
+An optional shared token can be set under **Settings → Webhooks**; once set, the two POST endpoints require it as an `x-webhook-token` header (or `?token=…`). Only the token's SHA-256 hash is stored, and the API never returns the token itself. While no token is set the endpoints are open — the Settings card says so plainly.
+
+### Automation rules
+
+Three per-screen rules live under **Settings → Automation** (stored in the browser's localStorage, all on by default):
+
+- **Show the UPS page when mains fails** — jump to the UPS page once per outage, with a toast. If a drawer or modal is open the screen is not yanked away; only the toast shows.
+- **Toast new alerts** — a new alert-level notification shows a toast; tapping it opens the inbox.
+- **Warn when the battery runs low** — while on battery, warn once per outage when the charge drops below 30%.
+
+### Widgets
+
+The **Widgets** page collects small self-contained cards:
+
+![Widgets page](docs/screenshots/widgets-page.jpg)
+
+*The Widgets page — timers, planner, clocks, sky, air, rates and headlines.*
+
+- **Timers** — Pomodoro, Quick timer, Stopwatch, Countdown.
+- **Planner** — a Daily checklist (checks reset each morning) and a Sticky note, both stored on the server so every screen shares them.
+- **Clocks & sky** — World clocks (zones stored on the server; the defaults are Tokyo and Kathmandu), a Word clock, Time progress (day/week/month/year bars), and Sun & moon (sunrise, sunset and moon phase from local solar/lunar math — no API key).
+- **Info** — Air quality, Exchange rates (what ¥100 is worth in NPR, USD and EUR), and Headlines (an RSS feed — BBC News by default — plus a Hacker News tab).
+
+Air quality and Sun & moon use the location from the weather settings; until a location is set they show a "set your location" state.
+
+### Panels
+
+**Panels** are custom pages you build from any of the 22 widgets (the widget pack above, the UPS and Server summaries, Live values, and the home dashboard's Clock, Weather and Calendar cards). Open Panels from the top bar, choose **Edit**, then add, remove, reorder and resize tiles (widths from a quarter row to the full row), and add, rename or delete pages. The layout is stored on the server, so a panel you arrange on your phone looks the same on the wall tablet.
+
+### Wake-on-LAN
+
+Save the devices you want to wake (name + MAC address) and tap **Wake**. The server builds the standard 102-byte magic packet and broadcasts it on UDP ports 9 and 7. One deployment note: a broadcast sent from inside the app's Docker bridge network never reaches the physical LAN (the host consumes its own subnet's directed broadcast), so wakes are sent from a short-lived helper container on the host network using the app's own image; the direct send remains as a fallback. Set `WOL_BROADCAST` to your LAN's directed broadcast (the Compose file uses `192.168.0.255`). Waking a real PC still needs Wake-on-LAN enabled in that PC's BIOS/NIC settings.
+
+### AI sessions
+
+A read-only view of the host's tmux sessions — which sessions exist, what each pane is running, when it was last active, and a tail of any pane's output. It is how the dashboard keeps an eye on long-running CLI agents on the server (the household's Antigravity CLI session and Muse's own `muse` session both appear here). The app reads the host's tmux socket, bind-mounted by Compose; it cannot type into or control the sessions. There is deliberately no quota display: no honest local source for agent quotas exists, so the widget shows live sessions only.
+
+### Camera
+
+One camera, shown as a live frame card that refreshes every few seconds. Configure it on the card with either an RTSP URL (`rtsp://…`, frames grabbed with ffmpeg) or an HTTP snapshot URL (fetched directly). The URL usually carries credentials, so it is treated like the UPS password: stored only in the data volume, used only server-side, and the API returns just a masked summary (scheme and host — path and credentials hidden).
+
+### API
+
+The endpoints added by these features:
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/system/stats` | Host stats snapshot + 30-minute history (process list is container-scoped) |
+| `GET /api/v1/system/docker` | Docker containers via the host socket |
+| `POST /api/v1/system/docker/:id/action` | Start/stop/restart a container (the app's own container is guarded) |
+| `POST /api/v1/hooks/notify` | Create a notification from any script |
+| `POST /api/v1/hooks/value` | Push a live value tile |
+| `GET /api/v1/hooks/values` | Current pushed values |
+| `GET` / `PUT /api/v1/webhooks/settings` | Webhook token state (set/clear; only the hash is stored) |
+| `GET /api/v1/notifications` | Notification inbox |
+| `POST /api/v1/notifications/:id/read` | Mark one notification read |
+| `POST /api/v1/notifications/read-all` | Mark all notifications read |
+| `DELETE /api/v1/notifications` | Clear the inbox |
+| `GET /api/v1/widgets/planner` | Checklist, note and widget preferences |
+| `PUT /api/v1/widgets/planner/checklist` | Save the checklist |
+| `PUT /api/v1/widgets/planner/note` | Save the sticky note |
+| `PUT /api/v1/widgets/planner/prefs` | Save widget preferences (e.g. clock zones) |
+| `GET /api/v1/widgets/air-quality` | Air quality for the weather location |
+| `GET /api/v1/widgets/rates` | Exchange rates |
+| `GET /api/v1/widgets/news` | Headlines (RSS / Hacker News) |
+| `GET` / `PUT /api/v1/layout` | Panel layout document |
+| `GET` / `POST /api/v1/wol/devices` | Wake-on-LAN devices |
+| `DELETE /api/v1/wol/devices/:id` | Remove a WoL device |
+| `POST /api/v1/wol/devices/:id/wake` | Send the magic packet |
+| `GET /api/v1/ai/sessions` | Host tmux sessions |
+| `GET /api/v1/ai/sessions/:session/pane` | Tail of one pane's output |
+| `GET` / `PUT` / `DELETE /api/v1/camera/settings` | Camera settings (masked) |
+| `GET /api/v1/camera/frame` | Latest camera frame (JPEG) |
 
 ## Development
 
