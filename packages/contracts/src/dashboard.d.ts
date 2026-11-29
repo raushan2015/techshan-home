@@ -540,3 +540,81 @@ export type LayoutDocument = {
   pages: LayoutPage[];
 };
 export declare const layoutDocumentSchema: z.ZodType<LayoutDocument>;
+
+/* Phase 5: Wake-on-LAN, AI sessions (tmux) and the camera widget. */
+
+export type WolDevice = {
+  id: string;
+  name: string;
+  mac: string;
+  broadcast: string | null;
+};
+export declare const wolDeviceSchema: z.ZodType<WolDevice>;
+
+export type WolDeviceInput = {
+  name: string;
+  mac: string;
+  broadcast?: string;
+};
+export declare const wolDeviceInputSchema: z.ZodType<WolDeviceInput>;
+
+export type WolDevices = {
+  devices: WolDevice[];
+};
+export declare const wolDevicesSchema: z.ZodType<WolDevices>;
+
+export type WolWakeResult = {
+  sent: true;
+  deviceId: string;
+  targets: string[];
+  sentAt: string;
+};
+export declare const wolWakeResultSchema: z.ZodType<WolWakeResult>;
+
+export type AiPane = {
+  windowIndex: number;
+  paneIndex: number;
+  windowName: string;
+  command: string;
+  active: boolean;
+};
+export declare const aiPaneSchema: z.ZodType<AiPane>;
+
+export type AiSession = {
+  name: string;
+  attached: boolean;
+  windowCount: number;
+  lastActivityAt: string | null;
+  panes: AiPane[];
+};
+export declare const aiSessionSchema: z.ZodType<AiSession>;
+
+export type AiSessions = {
+  state: 'ready' | 'unavailable';
+  sessions: AiSession[];
+  updatedAt: string | null;
+};
+export declare const aiSessionsSchema: z.ZodType<AiSessions>;
+
+export type AiPaneTail = {
+  state: 'ready' | 'unavailable';
+  session: string;
+  lines: string[];
+  updatedAt: string | null;
+};
+export declare const aiPaneTailSchema: z.ZodType<AiPaneTail>;
+
+export type CameraSettingsView = {
+  configured: boolean;
+  name: string;
+  sourceKind: 'rtsp' | 'snapshot' | null;
+  sourceSummary: string | null;
+  updatedAt: string | null;
+};
+export declare const cameraSettingsViewSchema: z.ZodType<CameraSettingsView>;
+
+export type CameraSettingsUpdate = {
+  name: string;
+  sourceUrl: string;
+};
+export declare const cameraSettingsUpdateSchema: z.ZodType<CameraSettingsUpdate>;

@@ -23,6 +23,9 @@ import { registerNotificationRoutes } from './modules/notifications/routes.js';
 import { registerWebhookRoutes } from './modules/webhooks/routes.js';
 import { registerWidgetRoutes } from './modules/widgets/routes.js';
 import { registerLayoutRoutes } from './modules/layout/routes.js';
+import { registerWolRoutes } from './modules/wol/routes.js';
+import { registerAiSessionRoutes } from './modules/aisessions/routes.js';
+import { registerCameraRoutes } from './modules/camera/routes.js';
 import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
@@ -48,6 +51,9 @@ await server.register(swagger, {
       { name: 'Notifications', description: 'The shared dashboard notification inbox.' },
       { name: 'Webhooks', description: 'Push notifications and live values into the dashboard with simple HTTP calls.' },
       { name: 'Widgets', description: 'Widget pack data: shared planner, air quality, exchange rates and news proxies.' },
+      { name: 'Wake-on-LAN', description: 'Wakeable devices and magic-packet sending.' },
+      { name: 'AI Sessions', description: 'Read-only view of the host tmux sessions (AI CLIs and work).' },
+      { name: 'Camera', description: 'One IP camera: masked settings and JPEG frames.' },
     ],
   },
 });
@@ -93,6 +99,9 @@ await registerNotificationRoutes(server);
 await registerWebhookRoutes(server);
 await registerWidgetRoutes(server);
 await registerLayoutRoutes(server);
+await registerWolRoutes(server);
+await registerAiSessionRoutes(server);
+await registerCameraRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();

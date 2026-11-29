@@ -474,3 +474,72 @@ export const layoutPageSchema = z.object({
 export const layoutDocumentSchema = z.object({
   pages: z.array(layoutPageSchema).min(1).max(10),
 });
+/* ------------------------------------------------------------------ */
+/* Phase 5: Wake-on-LAN, AI sessions (tmux) and the camera widget.     */
+/* ------------------------------------------------------------------ */
+
+export const wolDeviceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mac: z.string(),
+  broadcast: z.string().nullable(),
+});
+
+export const wolDeviceInputSchema = z.object({
+  name: z.string().min(1).max(60),
+  mac: z.string().min(11).max(23),
+  broadcast: z.string().max(45).optional(),
+});
+
+export const wolDevicesSchema = z.object({
+  devices: z.array(wolDeviceSchema),
+});
+
+export const wolWakeResultSchema = z.object({
+  sent: z.literal(true),
+  deviceId: z.string(),
+  targets: z.array(z.string()),
+  sentAt: z.string(),
+});
+
+export const aiPaneSchema = z.object({
+  windowIndex: z.number(),
+  paneIndex: z.number(),
+  windowName: z.string(),
+  command: z.string(),
+  active: z.boolean(),
+});
+
+export const aiSessionSchema = z.object({
+  name: z.string(),
+  attached: z.boolean(),
+  windowCount: z.number(),
+  lastActivityAt: z.string().nullable(),
+  panes: z.array(aiPaneSchema),
+});
+
+export const aiSessionsSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  sessions: z.array(aiSessionSchema),
+  updatedAt: z.string().nullable(),
+});
+
+export const aiPaneTailSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  session: z.string(),
+  lines: z.array(z.string()),
+  updatedAt: z.string().nullable(),
+});
+
+export const cameraSettingsViewSchema = z.object({
+  configured: z.boolean(),
+  name: z.string(),
+  sourceKind: z.enum(['rtsp', 'snapshot']).nullable(),
+  sourceSummary: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+});
+
+export const cameraSettingsUpdateSchema = z.object({
+  name: z.string().min(1).max(60),
+  sourceUrl: z.string().min(1).max(500),
+});
