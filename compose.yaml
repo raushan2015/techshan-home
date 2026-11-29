@@ -18,8 +18,14 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "3010:3000"
+    # The host docker group (GID 987 on debian-13) so the node user can
+    # use the mounted Docker socket for the Server page's container list
+    # and guarded start/stop/restart actions.
+    group_add:
+      - "987"
     volumes:
       - techshan-home-data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test:
         - CMD
