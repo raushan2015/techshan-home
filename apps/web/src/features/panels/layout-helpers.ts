@@ -82,3 +82,30 @@ export function removePage(pages: readonly LayoutPage[], pageId: string): Layout
   if (pages.length <= 1) return [...pages];
   return pages.filter((page) => page.id !== pageId);
 }
+
+/* ------------------------- masonry row packing ------------------------ */
+
+/**
+ * The panel grid packs tiles masonry-style: rows are a small fixed unit
+ * and each tile spans as many rows as its measured content needs (see
+ * PanelTile). These constants must match `.pnl-grid` in panels.css.
+ */
+export const PANEL_ROW_UNIT_PX = 4;
+export const PANEL_GRID_GAP_PX = 16;
+
+/**
+ * Rows needed to fit `heightPx` of content: a span of N rows covers
+ * N units plus the N-1 gaps between them, so this solves
+ * N*unit + (N-1)*gap >= height for the smallest N (never below 1).
+ */
+export function rowSpanForHeight(
+  heightPx: number,
+  rowUnitPx: number = PANEL_ROW_UNIT_PX,
+  gapPx: number = PANEL_GRID_GAP_PX,
+): number {
+  if (!Number.isFinite(heightPx) || heightPx <= 0) return 1;
+  return Math.max(1, Math.ceil((heightPx + gapPx) / (rowUnitPx + gapPx)));
+}
+
+/** Span a tile reserves before its content is first measured (~360px). */
+export const DEFAULT_TILE_ROW_SPAN = rowSpanForHeight(360);

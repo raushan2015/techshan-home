@@ -4,11 +4,15 @@ import {
   addItem,
   addPage,
   clampSpan,
+  DEFAULT_TILE_ROW_SPAN,
   moveItem,
   nextSpan,
+  PANEL_GRID_GAP_PX,
+  PANEL_ROW_UNIT_PX,
   removeItem,
   removePage,
   renamePage,
+  rowSpanForHeight,
   setSpan,
   spanLabel,
 } from '../src/features/panels/layout-helpers';
@@ -97,5 +101,39 @@ describe('page helpers', () => {
   it('removes pages but never the last one', () => {
     expect(removePage(pages, 'p1').map((page) => page.id)).toEqual(['p2']);
     expect(removePage([pages[0]], 'p1')).toEqual([pages[0]]);
+  });
+});
+
+describe('rowSpanForHeight (masonry packing)', () => {
+  it('never spans less than one row', () => {
+    expect(rowSpanForHeight(0)).toBe(1);
+    expect(rowSpanForHeight(-50)).toBe(1);
+    expect(rowSpanForHeight(Number.NaN)).toBe(1);
+  });
+
+  it('fits content into the smallest covering span (unit 4px, gap 16px)', () => {
+    // One row covers 4px; two rows cover 2*4 + 16 = 24px; three cover 44px.
+    expect(rowSpanForHeight(4)).toBe(1);
+    expect(rowSpanForHeight(5)).toBe(2);
+    expect(rowSpanForHeight(24)).toBe(2);
+    expect(rowSpanForHeight(25)).toBe(3);
+    expect(rowSpanForHeight(44)).toBe(3);
+    expect(rowSpanForHeight(45)).toBe(4);
+  });
+
+  it('honours a custom row unit and gap', () => {
+    expect(rowSpanForHeight(100, 10, 0)).toBe(10);
+    expect(rowSpanForHeight(101, 10, 0)).toBe(11);
+    // 6 rows of 10px + 5 gaps of 10px = 110px; 5 rows only reach 90px.
+    expect(rowSpanForHeight(100, 10, 10)).toBe(6);
+  });
+
+  it('the default pre-measurement span covers about 360px of content', () => {
+    const covered =
+      DEFAULT_TILE_ROW_SPAN * PANEL_ROW_UNIT_PX +
+      (DEFAULT_TILE_ROW_SPAN - 1) * PANEL_GRID_GAP_PX;
+    expect(covered).toBeGreaterThanOrEqual(360);
+    expect(covered).toBeLessThan(360 + PANEL_ROW_UNIT_PX + PANEL_GRID_GAP_PX);
+    expect(rowSpanForHeight(360)).toBe(DEFAULT_TILE_ROW_SPAN);
   });
 });
