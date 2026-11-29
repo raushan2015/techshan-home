@@ -518,3 +518,25 @@ export type WidgetNews = {
   updatedAt: string | null;
 };
 export declare const widgetNewsSchema: z.ZodType<WidgetNews>;
+
+export type LayoutSpan = 3 | 4 | 6 | 8 | 12;
+export declare const layoutSpanSchema: z.ZodType<LayoutSpan>;
+
+export type LayoutItem = {
+  instanceId: string;
+  widgetId: string;
+  span: LayoutSpan;
+};
+export declare const layoutItemSchema: z.ZodType<LayoutItem>;
+
+export type LayoutPage = {
+  id: string;
+  name: string;
+  items: LayoutItem[];
+};
+export declare const layoutPageSchema: z.ZodType<LayoutPage>;
+
+export type LayoutDocument = {
+  pages: LayoutPage[];
+};
+export declare const layoutDocumentSchema: z.ZodType<LayoutDocument>;

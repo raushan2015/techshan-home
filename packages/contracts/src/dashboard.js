@@ -456,3 +456,21 @@ export const widgetNewsSchema = z.object({
   hackerNews: z.array(newsItemSchema),
   updatedAt: z.string().nullable(),
 });
+
+export const layoutSpanSchema = z.union([z.literal(3), z.literal(4), z.literal(6), z.literal(8), z.literal(12)]);
+
+export const layoutItemSchema = z.object({
+  instanceId: z.string().min(1).max(80),
+  widgetId: z.string().min(1).max(80),
+  span: layoutSpanSchema,
+});
+
+export const layoutPageSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(40),
+  items: z.array(layoutItemSchema).max(40),
+});
+
+export const layoutDocumentSchema = z.object({
+  pages: z.array(layoutPageSchema).min(1).max(10),
+});
