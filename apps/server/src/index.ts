@@ -17,6 +17,7 @@ import { startImmichRefreshLoop, stopImmichRefreshLoop } from './modules/immich/
 import { registerBrandingRoutes } from './modules/branding/routes.js';
 import { registerUpsRoutes } from './modules/ups/routes.js';
 import { startUpsPollingLoop, stopUpsPollingLoop } from './modules/ups/service.js';
+import { initUpsConnection } from './modules/ups/connection.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -87,6 +88,7 @@ server.addHook('onClose', async () => {
 await startWeatherRefreshLoop((error) => server.log.error({ err: error }, 'Weather service failed'));
 await startCalendarRefreshLoop((error) => server.log.error({ err: error }, 'Google Calendar service failed'));
 await startImmichRefreshLoop((error) => server.log.error({ err: error }, 'Immich photo service failed'));
+await initUpsConnection();
 startUpsPollingLoop((error) => server.log.error({ err: error }, 'UPS polling failed'));
 
 if (existsSync(webBuildDirectory)) {

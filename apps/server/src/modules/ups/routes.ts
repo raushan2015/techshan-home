@@ -5,6 +5,12 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
   upsAutomationSchema,
+  upsConnectionSchema,
+  upsConnectionTestRequestSchema,
+  upsConnectionTestResultSchema,
+  upsConnectionUpdateSchema,
+  upsDetectRequestSchema,
+  upsDetectResponseSchema,
   upsDeviceSettingUpdateSchema,
   upsDeviceSettingsResponseSchema,
   upsEventsResponseSchema,
@@ -19,6 +25,9 @@ import { runUpsControl, UpsControlError } from './controls.js';
 import { NutError } from './nut-client.js';
 import { cancelUpsTimer, getUpsAutomation, saveUpsSelfTest, startUpsTimer } from './automation.js';
 import { loadUpsStore, saveUpsStore } from './store.js';
+import { getConnectionView, initUpsConnection, saveAndApplyConnection } from './connection.js';
+import { ConnectionValidationError } from './connection-settings.js';
+import { detectUpsServers, testUpsConnection } from './nut-probe.js';
 
 const errorResponse = {
   type: 'object',
@@ -138,6 +147,50 @@ const deviceSettingUpdateResponse = {
   required: ['name', 'requestedValue', 'value', 'verified'],
 } as const;
 
+const connectionResponse = {
+  type: 'object',
+  properties: {
+    mode: { type: 'string', enum: ['local', 'network'] },
+    host: { type: 'string' },
+    port: { type: 'number' },
+    upsName: { type: 'string' },
+    username: nullableString,
+    passwordSet: { type: 'boolean' },
+    state: { type: 'string', enum: ['connected', 'connecting', 'disconnected'] },
+    activeEndpoint: { type: 'string' },
+    lastError: nullableString,
+  },
+  required: ['mode', 'host', 'port', 'upsName', 'username', 'passwordSet', 'state', 'activeEndpoint', 'lastError'],
+} as const;
+
+const connectionTestResponse = {
+  type: 'object',
+  properties: {
+    ok: { type: 'boolean' },
+    upsName: nullableString,
+    state: { anyOf: [{ type: 'string', enum: ['online', 'on-battery', 'low-battery', 'unavailable'] }, { type: 'null' }] },
+    statusText: nullableString,
+    batteryChargePercent: nullableNumber,
+    error: nullableString,
+  },
+  required: ['ok', 'upsName', 'state', 'statusText', 'batteryChargePercent', 'error'],
+} as const;
+
+const detectResponse = {
+  type: 'object',
+  properties: {
+    ups: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, description: { type: 'string' } },
+        required: ['name', 'description'],
+      },
+    },
+  },
+  required: ['ups'],
+} as const;
+
 const automationResponse = {
   type: 'object',
   properties: {
@@ -170,6 +223,7 @@ const automationResponse = {
 
 function sendError(reply: FastifyReply, error: unknown) {
   if (error instanceof UpsControlError) return reply.code(error.statusCode).send({ error: error.message });
+  if (error instanceof ConnectionValidationError) return reply.code(error.statusCode).send({ error: error.message });
   if (error instanceof NutError) return reply.code(502).send({ error: error.message });
   return reply.code(500).send({ error: 'UPS request failed unexpectedly.' });
 }
@@ -418,5 +472,108 @@ export async function registerUpsRoutes(server: FastifyInstance) {
     await cancelUpsTimer();
     const { automation, activeTimer } = await getUpsAutomation();
     return { ...automation, activeTimer };
+  });
+
+  server.get('/api/v1/ups/connection', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Get the UPS connection settings',
+      description: 'Returns how the dashboard reaches its NUT server (local upsd on this machine, or a network/remote upsd), plus the live connection state. The password is never returned — only whether one is set.',
+      response: { 200: { description: 'Connection settings and state.', ...connectionResponse } },
+    },
+  }, async () => {
+    await initUpsConnection();
+    return upsConnectionSchema.parse(getConnectionView());
+  });
+
+  server.put('/api/v1/ups/connection', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Save and apply the UPS connection settings',
+      description: 'Validates, encrypts and stores the connection settings, then reconnects the dashboard live (no app restart). An omitted/empty password keeps the stored one.',
+      body: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['local', 'network'] },
+          host: { type: 'string', maxLength: 255 },
+          port: { type: 'number', minimum: 1, maximum: 65535 },
+          upsName: { type: 'string', minLength: 1, maxLength: 64 },
+          username: { type: 'string', maxLength: 64 },
+          password: { type: 'string', maxLength: 300 },
+        },
+        required: ['mode', 'host', 'port', 'upsName', 'username'],
+      },
+      response: {
+        200: { description: 'The connection after applying.', ...connectionResponse },
+        400: { description: 'Invalid connection settings.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const parsed = upsConnectionUpdateSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid UPS connection settings.' });
+    try {
+      await saveAndApplyConnection(parsed.data);
+      await pollUpsOnce();
+      return upsConnectionSchema.parse(getConnectionView());
+    } catch (error) {
+      return sendError(reply, error);
+    }
+  });
+
+  server.post('/api/v1/ups/connection/test', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Test candidate UPS connection settings',
+      description: 'Opens a short-lived NUT connection with the candidate settings (authenticating when credentials are given) and reports the live UPS summary. Nothing is saved and the live connection is untouched. An omitted password reuses the saved one when the candidate matches the saved connection.',
+      body: {
+        type: 'object',
+        properties: {
+          host: { type: 'string', minLength: 1, maxLength: 255 },
+          port: { type: 'number', minimum: 1, maximum: 65535 },
+          upsName: { type: 'string', minLength: 1, maxLength: 64 },
+          username: { anyOf: [{ type: 'string', maxLength: 64 }, { type: 'null' }] },
+          password: { type: 'string', maxLength: 300 },
+        },
+        required: ['host', 'port', 'upsName'],
+      },
+      response: {
+        200: { description: 'The test outcome (ok flag plus summary or error).', ...connectionTestResponse },
+        400: { description: 'Invalid test request.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const parsed = upsConnectionTestRequestSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid UPS connection test request.' });
+    await initUpsConnection();
+    return upsConnectionTestResultSchema.parse(await testUpsConnection(parsed.data));
+  });
+
+  server.post('/api/v1/ups/connection/detect', {
+    schema: {
+      tags: ['UPS'],
+      summary: 'Detect the UPSs a NUT server offers',
+      description: 'Runs NUT LIST UPS against a candidate host/port (no authentication) and returns the UPS names it serves.',
+      body: {
+        type: 'object',
+        properties: {
+          host: { type: 'string', minLength: 1, maxLength: 255 },
+          port: { type: 'number', minimum: 1, maximum: 65535 },
+        },
+        required: ['host', 'port'],
+      },
+      response: {
+        200: { description: 'The UPSs the server offers.', ...detectResponse },
+        400: { description: 'Invalid detect request.', ...errorResponse },
+        502: { description: 'The NUT server could not be reached.', ...errorResponse },
+      },
+    },
+  }, async (request, reply) => {
+    const parsed = upsDetectRequestSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid UPS detect request.' });
+    try {
+      return upsDetectResponseSchema.parse({ ups: await detectUpsServers(parsed.data.host, parsed.data.port) });
+    } catch (error) {
+      return sendError(reply, error);
+    }
   });
 }

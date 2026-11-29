@@ -17,6 +17,7 @@
  */
 import type { UpsDeviceSetting, UpsDeviceSettingUpdate } from '@techshan/contracts/dashboard';
 import { listVars, setVariable } from './nut-client.js';
+import { getActiveNutConfig } from './connection.js';
 import { UpsControlError } from './controls.js';
 import type { NutVars } from './types.js';
 
@@ -85,7 +86,7 @@ export function validateDeviceSettingValue(name: string, value: unknown): { spec
 
 /** Read the current device settings straight from upsd. */
 export async function getDeviceSettings(): Promise<UpsDeviceSetting[]> {
-  return buildDeviceSettings(await listVars());
+  return buildDeviceSettings(await listVars(getActiveNutConfig()));
 }
 
 /**
@@ -95,8 +96,8 @@ export async function getDeviceSettings(): Promise<UpsDeviceSetting[]> {
  */
 export async function updateDeviceSetting(name: string, value: unknown): Promise<UpsDeviceSettingUpdate> {
   const validated = validateDeviceSettingValue(name, value);
-  await setVariable(validated.spec.name, String(validated.value));
-  const actual = parseValue((await listVars())[validated.spec.name]);
+  await setVariable(validated.spec.name, String(validated.value), getActiveNutConfig());
+  const actual = parseValue((await listVars(getActiveNutConfig()))[validated.spec.name]);
   return {
     name: validated.spec.name,
     requestedValue: validated.value,
