@@ -274,3 +274,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset:
 .ups-detect-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: rgba(22,19,24,.48); color: #fff; font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
 .ups-detect-item small { color: rgba(255,255,255,.55); }
 .ups-connection-section .oauth-field:disabled { opacity: .5; }
+
+/* Phase 2 settings cards: Webhooks + Automation (same card language as
+   the UPS connection section above). */
+.webhooks-section, .automation-section { margin: 0 0 21px; padding: 15px; border: 1px solid rgba(255,255,255,.12); border-radius: 17px; background: rgba(255,255,255,.055); }
+.webhooks-section .panel-section-label, .automation-section .panel-section-label { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.webhooks-url-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.webhooks-url-row .oauth-field { flex: 1; min-width: 0; }
+.webhooks-url-row .calendar-action-button { flex: none; min-height: 39px; display: inline-flex; align-items: center; gap: 5px; }
+.webhooks-code { display: block; margin: 0 0 14px; padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.09); font-size: 10.5px; line-height: 1.55; color: rgba(255,255,255,.82); white-space: pre-wrap; word-break: break-all; }
+.webhooks-token-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+.webhooks-token-head .ups-status-pill { margin: 0; }
+.webhooks-section .calendar-setup-hint code { font-size: 10px; background: rgba(255,255,255,.09); border-radius: 5px; padding: 0 4px; }
+.rule-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.rule-row:first-of-type { border-top: 0; }
+.rule-text { display: grid; gap: 2px; min-width: 0; }
+.rule-text strong { font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.94); }
+.rule-text small { font-size: 11px; line-height: 1.45; color: rgba(255,255,255,.55); }
+.settings-switch { width: 50px; height: 28px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.12); position: relative; cursor: pointer; flex: none; padding: 0; }
+.settings-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .15s ease; }
+.settings-switch[aria-checked='true'] { background: #22c55e; border-color: #22c55e; }
+.settings-switch[aria-checked='true']::after { left: 25px; }

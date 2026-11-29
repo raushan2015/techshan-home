@@ -9,6 +9,7 @@
   import DisksCard from './DisksCard.svelte';
   import ProcessesCard from './ProcessesCard.svelte';
   import DockerCard from './DockerCard.svelte';
+  import LiveValuesCard from '../notifications/LiveValuesCard.svelte';
   import './system.css';
 
   let { onBack }: { onBack: () => void } = $props();
@@ -51,5 +52,6 @@
     <DisksCard stats={stats ?? emptyStats} />
     <ProcessesCard stats={stats ?? emptyStats} />
     <DockerCard docker={systemStore.docker} />
+    <LiveValuesCard />
   </div>
 </section>

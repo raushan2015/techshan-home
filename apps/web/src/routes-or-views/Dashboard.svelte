@@ -10,6 +10,11 @@
   import ServerPage from '../features/system/ServerPage.svelte';
   import ServerMiniWidget from '../features/system/ServerMiniWidget.svelte';
   import { connection } from '../stores/connection.svelte';
+  import NotificationInbox from '../features/notifications/NotificationInbox.svelte';
+  import { notificationsStore } from '../features/notifications/notifications-store.svelte';
+  import Toasts from '../features/automation/Toasts.svelte';
+  import { rulesEngine } from '../features/automation/rules.svelte';
+  import { toasts } from '../features/automation/toasts.svelte';
   import { loadBranding, loadCalendarEvents, loadDashboardStatus, loadSlideshowPhotos, loadWeatherSnapshot, type BrandingConfig, type CalendarEventsSnapshot, type DashboardStatus, type SlideshowPhoto, type WeatherSnapshot } from '../services/dashboard';
 
   const effectiveTypeLabels: Record<string, string> = { 'slow-2g': 'Slow 2G', '2g': '2G', '3g': '3G', '4g': '4G class' };
@@ -36,7 +41,36 @@
 
   onMount(() => {
     connection.start();
-    return () => connection.stop();
+    notificationsStore.start();
+    toasts.setActionHandler((action) => {
+      if (action === 'inbox') notificationsStore.openInbox();
+    });
+    rulesEngine.start({
+      navigateToUps: () => (view = 'ups'),
+      isBlocked: () => settingsOpen || connectionInfoOpen || notificationsStore.inboxOpen,
+    });
+    return () => {
+      connection.stop();
+      notificationsStore.stop();
+      rulesEngine.stop();
+    };
+  });
+
+  // Close the notification inbox on Escape or clicks outside of it.
+  (() => {
+    if (!notificationsStore.inboxOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') notificationsStore.closeInbox();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.notification-wrap')) notificationsStore.closeInbox();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   });
 
   // Close the connection popover on Escape or clicks outside of it.
@@ -107,7 +141,19 @@
   <header class="topbar">
     <a class="brand" href="/" aria-label={`${brandName} dashboard`}><span class="brand-mark"><img src={brandLogoSrc} alt="" /></span><span>{brandName}</span></a>
     <div class="top-actions">
-      <button class="icon-button notification-button" aria-label="Notifications" disabled title="Notifications are not available yet"><Bell size={19} /><i></i></button>
+      <div class="notification-wrap">
+        <button
+          class="icon-button notification-button"
+          aria-label="Notifications"
+          title="Notifications"
+          aria-expanded={notificationsStore.inboxOpen}
+          onclick={() => (notificationsStore.inboxOpen ? notificationsStore.closeInbox() : notificationsStore.openInbox())}
+        >
+          <Bell size={19} />
+          {#if notificationsStore.unreadCount > 0}<span class="notification-badge">{notificationsStore.unreadCount > 99 ? '99+' : notificationsStore.unreadCount}</span>{/if}
+        </button>
+        {#if notificationsStore.inboxOpen}<NotificationInbox />{/if}
+      </div>
       <div class="connection-wrap">
         <button
           class="connection-pill"
@@ -171,4 +217,5 @@
   </div>
   {/if}
   <SettingsPanel bind:open={settingsOpen} bind:status bind:weather />
+  <Toasts />
 </main>
