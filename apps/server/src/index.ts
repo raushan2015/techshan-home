@@ -18,6 +18,15 @@ import { registerBrandingRoutes } from './modules/branding/routes.js';
 import { registerUpsRoutes } from './modules/ups/routes.js';
 import { startUpsPollingLoop, stopUpsPollingLoop } from './modules/ups/service.js';
 import { initUpsConnection } from './modules/ups/connection.js';
+import { registerSystemRoutes } from './modules/system/monitoring-routes.js';
+import { registerNotificationRoutes } from './modules/notifications/routes.js';
+import { registerWebhookRoutes } from './modules/webhooks/routes.js';
+import { registerWidgetRoutes } from './modules/widgets/routes.js';
+import { registerLayoutRoutes } from './modules/layout/routes.js';
+import { registerWolRoutes } from './modules/wol/routes.js';
+import { registerAiSessionRoutes } from './modules/aisessions/routes.js';
+import { registerCameraRoutes } from './modules/camera/routes.js';
+import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -39,6 +48,12 @@ await server.register(swagger, {
       { name: 'Immich Photos', description: 'Immich server connection, selected albums, and authorized slideshow photos.' },
       { name: 'Branding', description: 'Shared brand name and logo for every dashboard screen.' },
       { name: 'UPS', description: 'Live NUT inverter status, history, controls, settings and automation.' },
+      { name: 'Notifications', description: 'The shared dashboard notification inbox.' },
+      { name: 'Webhooks', description: 'Push notifications and live values into the dashboard with simple HTTP calls.' },
+      { name: 'Widgets', description: 'Widget pack data: shared planner, air quality, exchange rates and news proxies.' },
+      { name: 'Wake-on-LAN', description: 'Wakeable devices and magic-packet sending.' },
+      { name: 'AI Sessions', description: 'Read-only view of the host tmux sessions (AI CLIs and work).' },
+      { name: 'Camera', description: 'One IP camera: masked settings and JPEG frames.' },
     ],
   },
 });
@@ -79,17 +94,27 @@ await registerGoogleCalendarRoutes(server);
 await registerImmichRoutes(server);
 await registerBrandingRoutes(server);
 await registerUpsRoutes(server);
+await registerSystemRoutes(server);
+await registerNotificationRoutes(server);
+await registerWebhookRoutes(server);
+await registerWidgetRoutes(server);
+await registerLayoutRoutes(server);
+await registerWolRoutes(server);
+await registerAiSessionRoutes(server);
+await registerCameraRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
   stopImmichRefreshLoop();
   stopUpsPollingLoop();
+  stopSystemSamplingLoop();
 });
 await startWeatherRefreshLoop((error) => server.log.error({ err: error }, 'Weather service failed'));
 await startCalendarRefreshLoop((error) => server.log.error({ err: error }, 'Google Calendar service failed'));
 await startImmichRefreshLoop((error) => server.log.error({ err: error }, 'Immich photo service failed'));
 await initUpsConnection();
 startUpsPollingLoop((error) => server.log.error({ err: error }, 'UPS polling failed'));
+startSystemSamplingLoop((error) => server.log.error({ err: error }, 'System sampling failed'));
 
 if (existsSync(webBuildDirectory)) {
   await server.register(staticFiles, { root: webBuildDirectory, prefix: '/' });

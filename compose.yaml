@@ -11,6 +11,15 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 3000
+      # Phase 5: the host tmux socket (mounted below) for the AI
+      # sessions widget, and the home LAN directed broadcast for
+      # Wake-on-LAN (routed by the host onto the LAN; the container's
+      # own bridge broadcasts never reach physical machines).
+      TMUX_SOCKET: /host/tmux-0/default
+      TMUX_SUDO: "1"
+      WOL_BROADCAST: 192.168.0.255
+      # Image the WoL host-network helper container runs (this app's own image).
+      WOL_HELPER_IMAGE: techshan-home:local
     env_file:
       - path: .env
         required: false
@@ -18,8 +27,21 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "3010:3000"
+    # The host docker group (GID 987 on debian-13) so the node user can
+    # use the mounted Docker socket for the Server page's container list
+    # and guarded start/stop/restart actions.
+    group_add:
+      - "987"
+      # The host root group: /tmp/tmux-0 is group-root accessible
+      # (dir 0750, socket 0660) so the node user can talk to the host
+      # tmux server for the AI sessions widget.
+      - "0"
     volumes:
       - techshan-home-data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Host tmux socket directory (AI sessions widget; the tmux
+      # protocol needs write access to the socket file itself).
+      - /tmp/tmux-0:/host/tmux-0
     healthcheck:
       test:
         - CMD

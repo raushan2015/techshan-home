@@ -1,20 +1,32 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images, BatteryCharging } from '@lucide/svelte';
+  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images, BatteryCharging, Server, LayoutGrid, LayoutDashboard } from '@lucide/svelte';
   import ClockCard from '../components/ClockCard.svelte';
   import WeatherCard from '../components/WeatherCard.svelte';
   import EventsCard from '../components/EventsCard.svelte';
   import SettingsPanel from '../components/SettingsPanel.svelte';
   import UpsPage from '../features/ups/UpsPage.svelte';
   import UpsMiniWidget from '../features/ups/UpsMiniWidget.svelte';
+  import ServerPage from '../features/system/ServerPage.svelte';
+  import WidgetsPage from '../features/widgets/WidgetsPage.svelte';
+  import PanelsPage from '../features/panels/PanelsPage.svelte';
+  import { panelsStore } from '../features/panels/panels-store.svelte';
+  import { setPanelNav } from '../features/panels/nav';
+  import ServerMiniWidget from '../features/system/ServerMiniWidget.svelte';
   import { connection } from '../stores/connection.svelte';
+  import NotificationInbox from '../features/notifications/NotificationInbox.svelte';
+  import { notificationsStore } from '../features/notifications/notifications-store.svelte';
+  import Toasts from '../features/automation/Toasts.svelte';
+  import { rulesEngine } from '../features/automation/rules.svelte';
+  import { toasts } from '../features/automation/toasts.svelte';
   import { loadBranding, loadCalendarEvents, loadDashboardStatus, loadSlideshowPhotos, loadWeatherSnapshot, type BrandingConfig, type CalendarEventsSnapshot, type DashboardStatus, type SlideshowPhoto, type WeatherSnapshot } from '../services/dashboard';
 
   const effectiveTypeLabels: Record<string, string> = { 'slow-2g': 'Slow 2G', '2g': '2G', '3g': '3G', '4g': '4G class' };
 
   let { settingsOpen = $bindable(false) }: { settingsOpen: boolean } = $props();
   let status = $state<DashboardStatus>({ weather: 'not-configured', calendar: 'not-configured', photos: 'not-configured', ups: 'not-configured' });
-  let view = $state<'home' | 'ups'>('home');
+  let view = $state<'home' | 'ups' | 'server' | 'widgets' | 'panels'>('home');
+  let panelsOpen = $state(false);
   let weather = $state<WeatherSnapshot>({
     state: 'not-configured', location: null, temperatureUnit: 'celsius', timezone: null,
     current: null, hourly: [], updatedAt: null,
@@ -34,8 +46,65 @@
 
   onMount(() => {
     connection.start();
-    return () => connection.stop();
+    notificationsStore.start();
+    toasts.setActionHandler((action) => {
+      if (action === 'inbox') notificationsStore.openInbox();
+    });
+    setPanelNav({
+      go: (next) => (view = next),
+      openSettings: () => (settingsOpen = true),
+    });
+    void panelsStore.load();
+    rulesEngine.start({
+      navigateToUps: () => (view = 'ups'),
+      isBlocked: () => settingsOpen || connectionInfoOpen || panelsOpen || notificationsStore.inboxOpen,
+    });
+    return () => {
+      connection.stop();
+      notificationsStore.stop();
+      rulesEngine.stop();
+    };
   });
+
+  // Close the notification inbox on Escape or clicks outside of it.
+  (() => {
+    if (!notificationsStore.inboxOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') notificationsStore.closeInbox();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.notification-wrap')) notificationsStore.closeInbox();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  });
+
+  // Close the panels popover on Escape or clicks outside of it.
+  $effect(() => {
+    if (!panelsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') panelsOpen = false;
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.panels-wrap')) panelsOpen = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  });
+
+  function openPanelPage(pageId: string) {
+    panelsStore.openPage(pageId);
+    view = 'panels';
+    panelsOpen = false;
+  }
 
   // Close the connection popover on Escape or clicks outside of it.
   $effect(() => {
@@ -105,7 +174,19 @@
   <header class="topbar">
     <a class="brand" href="/" aria-label={`${brandName} dashboard`}><span class="brand-mark"><img src={brandLogoSrc} alt="" /></span><span>{brandName}</span></a>
     <div class="top-actions">
-      <button class="icon-button notification-button" aria-label="Notifications" disabled title="Notifications are not available yet"><Bell size={19} /><i></i></button>
+      <div class="notification-wrap">
+        <button
+          class="icon-button notification-button"
+          aria-label="Notifications"
+          title="Notifications"
+          aria-expanded={notificationsStore.inboxOpen}
+          onclick={() => (notificationsStore.inboxOpen ? notificationsStore.closeInbox() : notificationsStore.openInbox())}
+        >
+          <Bell size={19} />
+          {#if notificationsStore.unreadCount > 0}<span class="notification-badge">{notificationsStore.unreadCount > 99 ? '99+' : notificationsStore.unreadCount}</span>{/if}
+        </button>
+        {#if notificationsStore.inboxOpen}<NotificationInbox />{/if}
+      </div>
       <div class="connection-wrap">
         <button
           class="connection-pill"
@@ -134,12 +215,34 @@
         {/if}
       </div>
       <button class="icon-button" onclick={() => (view = view === 'ups' ? 'home' : 'ups')} aria-label="Open UPS dashboard" title="UPS dashboard"><BatteryCharging size={20} /></button>
+      <button class="icon-button" onclick={() => (view = view === 'server' ? 'home' : 'server')} aria-label="Open server dashboard" title="Server dashboard"><Server size={20} /></button>
+      <button class="icon-button" onclick={() => (view = view === 'widgets' ? 'home' : 'widgets')} aria-label="Open widgets" title="Widgets"><LayoutGrid size={20} /></button>
+      <div class="panels-wrap">
+        <button class="icon-button" onclick={() => (panelsOpen = !panelsOpen)} aria-label="Open panels" title="Panels" aria-expanded={panelsOpen} aria-haspopup="dialog"><LayoutDashboard size={20} /></button>
+        {#if panelsOpen}
+          <div class="connection-popover glass-card" role="dialog" aria-label="Panel pages">
+            <strong>Panels</strong>
+            <ul>
+              {#each panelsStore.doc?.pages ?? [] as panelPage (panelPage.id)}
+                <li><button class="connection-refresh" onclick={() => openPanelPage(panelPage.id)}>{panelPage.name}</button></li>
+              {/each}
+              {#if !panelsStore.doc}<li><span>Loading…</span></li>{/if}
+            </ul>
+          </div>
+        {/if}
+      </div>
       <button class="icon-button" onclick={() => (settingsOpen = true)} aria-label="Open settings"><Settings size={20} /></button>
     </div>
   </header>
 
   {#if view === 'ups'}
     <UpsPage onBack={() => (view = 'home')} />
+  {:else if view === 'server'}
+    <ServerPage onBack={() => (view = 'home')} />
+  {:else if view === 'widgets'}
+    <WidgetsPage onBack={() => (view = 'home')} />
+  {:else if view === 'panels'}
+    <PanelsPage onBack={() => (view = 'home')} />
   {:else}
   <div class="dashboard-grid">
     <aside class="left-rail">
@@ -147,6 +250,7 @@
       <WeatherCard state={status.weather} {weather} />
       <EventsCard state={status.calendar} events={calendarEvents.events} onOpenSettings={() => (settingsOpen = true)} />
       <UpsMiniWidget onOpen={() => (view = 'ups')} />
+      <ServerMiniWidget onOpen={() => (view = 'server')} />
     </aside>
 
     <section class="photo-stage" aria-label="Immich photo slideshow">
@@ -165,4 +269,5 @@
   </div>
   {/if}
   <SettingsPanel bind:open={settingsOpen} bind:status bind:weather />
+  <Toasts />
 </main>

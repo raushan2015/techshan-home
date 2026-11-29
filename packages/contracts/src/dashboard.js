@@ -256,3 +256,290 @@ export const upsDetectedUpsSchema = z.object({
 export const upsDetectResponseSchema = z.object({
   ups: z.array(upsDetectedUpsSchema),
 });
+
+/* --------------------------- Server monitoring --------------------------- */
+
+export const systemDiskSchema = z.object({
+  mount: z.string(),
+  totalBytes: z.number(),
+  usedBytes: z.number(),
+  percent: z.number(),
+});
+
+export const systemMemorySchema = z.object({
+  totalBytes: z.number(),
+  usedBytes: z.number(),
+  availableBytes: z.number(),
+  percent: z.number(),
+});
+
+export const systemNetworkSchema = z.object({
+  interface: z.string(),
+  rxBytesPerSec: z.number().nullable(),
+  txBytesPerSec: z.number().nullable(),
+});
+
+export const systemProcessSchema = z.object({
+  pid: z.number(),
+  name: z.string(),
+  cpuPercent: z.number().nullable(),
+  memoryBytes: z.number(),
+});
+
+export const systemStatsSchema = z.object({
+  sampledAt: z.string(),
+  cpuPercent: z.number().nullable(),
+  loadAverage: z.array(z.number()),
+  memory: systemMemorySchema,
+  uptimeSeconds: z.number(),
+  disks: z.array(systemDiskSchema),
+  network: systemNetworkSchema,
+  processScope: z.enum(['host', 'container']),
+  processes: z.array(systemProcessSchema),
+});
+
+export const systemHistoryPointSchema = z.object({
+  time: z.string(),
+  cpuPercent: z.number().nullable(),
+  memoryPercent: z.number(),
+  rxBytesPerSec: z.number().nullable(),
+  txBytesPerSec: z.number().nullable(),
+});
+
+export const systemStatsResponseSchema = z.object({
+  current: systemStatsSchema.nullable(),
+  history: z.array(systemHistoryPointSchema),
+});
+
+export const systemDockerContainerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: z.string(),
+  state: z.string(),
+  status: z.string(),
+  isSelf: z.boolean(),
+});
+
+export const systemDockerResponseSchema = z.object({
+  available: z.boolean(),
+  error: z.string().nullable(),
+  containers: z.array(systemDockerContainerSchema),
+});
+
+export const systemDockerActionSchema = z.object({
+  action: z.enum(['start', 'stop', 'restart']),
+});
+
+/* ------------------------ Notifications & webhooks ----------------------- */
+
+export const notificationLevelSchema = z.enum(['info', 'alert']);
+
+export const dashboardNotificationSchema = z.object({
+  id: z.string(),
+  time: z.string(),
+  source: z.string(),
+  level: notificationLevelSchema,
+  title: z.string(),
+  body: z.string().nullable(),
+  read: z.boolean(),
+});
+
+export const notificationsResponseSchema = z.object({
+  notifications: z.array(dashboardNotificationSchema),
+  unreadCount: z.number(),
+});
+
+export const webhookNotifyRequestSchema = z.object({
+  title: z.string().min(1).max(200),
+  body: z.string().max(2000).optional(),
+  level: notificationLevelSchema.optional(),
+});
+
+export const webhookValueRequestSchema = z.object({
+  key: z.string().min(1).max(64),
+  value: z.union([z.string().max(500), z.number()]),
+  label: z.string().max(80).optional(),
+  unit: z.string().max(16).optional(),
+});
+
+export const pushedValueSchema = z.object({
+  key: z.string(),
+  label: z.string().nullable(),
+  value: z.union([z.string(), z.number()]),
+  unit: z.string().nullable(),
+  updatedAt: z.string(),
+});
+
+export const pushedValuesResponseSchema = z.object({
+  values: z.array(pushedValueSchema),
+});
+
+export const webhookSettingsSchema = z.object({
+  tokenSet: z.boolean(),
+});
+
+export const webhookTokenUpdateSchema = z.object({
+  token: z.string().min(8).max(128).nullable(),
+});
+
+export const checklistItemSchema = z.object({
+  id: z.string().min(1).max(80),
+  text: z.string().min(1).max(200),
+  done: z.boolean(),
+  createdAt: z.string(),
+});
+
+export const plannerChecklistSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.array(checklistItemSchema).max(100),
+});
+
+export const plannerNoteSchema = z.object({
+  text: z.string().max(4000),
+  updatedAt: z.string().nullable(),
+});
+
+export const widgetPrefsSchema = z.object({
+  newsFeedUrl: z.string().url().max(500),
+  worldClockZones: z.array(z.string().min(1).max(60)).max(8),
+});
+
+export const plannerStateSchema = z.object({
+  checklist: plannerChecklistSchema,
+  note: plannerNoteSchema,
+  prefs: widgetPrefsSchema,
+});
+
+export const plannerChecklistUpdateSchema = z.object({
+  today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  items: z.array(checklistItemSchema).max(100),
+});
+
+export const plannerNoteUpdateSchema = z.object({
+  text: z.string().max(4000),
+});
+
+export const airQualitySchema = z.object({
+  state: z.enum(['ready', 'not-configured', 'unavailable']),
+  location: weatherLocationSchema.nullable(),
+  europeanAqi: z.number().nullable(),
+  pm25: z.number().nullable(),
+  pm10: z.number().nullable(),
+  ozone: z.number().nullable(),
+  nitrogenDioxide: z.number().nullable(),
+  updatedAt: z.string().nullable(),
+});
+
+export const exchangeRatesSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  base: z.literal('JPY'),
+  date: z.string().nullable(),
+  rates: z.object({
+    NPR: z.number().nullable(),
+    USD: z.number().nullable(),
+    EUR: z.number().nullable(),
+  }),
+  updatedAt: z.string().nullable(),
+});
+
+export const newsItemSchema = z.object({
+  title: z.string(),
+  link: z.string(),
+  publishedAt: z.string().nullable(),
+  source: z.string().nullable(),
+});
+
+export const widgetNewsSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  feedUrl: z.string(),
+  items: z.array(newsItemSchema),
+  hackerNews: z.array(newsItemSchema),
+  updatedAt: z.string().nullable(),
+});
+
+export const layoutSpanSchema = z.union([z.literal(3), z.literal(4), z.literal(6), z.literal(8), z.literal(12)]);
+
+export const layoutItemSchema = z.object({
+  instanceId: z.string().min(1).max(80),
+  widgetId: z.string().min(1).max(80),
+  span: layoutSpanSchema,
+});
+
+export const layoutPageSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(40),
+  items: z.array(layoutItemSchema).max(40),
+});
+
+export const layoutDocumentSchema = z.object({
+  pages: z.array(layoutPageSchema).min(1).max(10),
+});
+/* ------------------------------------------------------------------ */
+/* Phase 5: Wake-on-LAN, AI sessions (tmux) and the camera widget.     */
+/* ------------------------------------------------------------------ */
+
+export const wolDeviceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mac: z.string(),
+  broadcast: z.string().nullable(),
+});
+
+export const wolDeviceInputSchema = z.object({
+  name: z.string().min(1).max(60),
+  mac: z.string().min(11).max(23),
+  broadcast: z.string().max(45).optional(),
+});
+
+export const wolDevicesSchema = z.object({
+  devices: z.array(wolDeviceSchema),
+});
+
+export const wolWakeResultSchema = z.object({
+  sent: z.literal(true),
+  deviceId: z.string(),
+  targets: z.array(z.string()),
+  sentAt: z.string(),
+});
+
+export const aiPaneSchema = z.object({
+  windowIndex: z.number(),
+  paneIndex: z.number(),
+  windowName: z.string(),
+  command: z.string(),
+  active: z.boolean(),
+});
+
+export const aiSessionSchema = z.object({
+  name: z.string(),
+  attached: z.boolean(),
+  windowCount: z.number(),
+  lastActivityAt: z.string().nullable(),
+  panes: z.array(aiPaneSchema),
+});
+
+export const aiSessionsSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  sessions: z.array(aiSessionSchema),
+  updatedAt: z.string().nullable(),
+});
+
+export const aiPaneTailSchema = z.object({
+  state: z.enum(['ready', 'unavailable']),
+  session: z.string(),
+  lines: z.array(z.string()),
+  updatedAt: z.string().nullable(),
+});
+
+export const cameraSettingsViewSchema = z.object({
+  configured: z.boolean(),
+  name: z.string(),
+  sourceKind: z.enum(['rtsp', 'snapshot']).nullable(),
+  sourceSummary: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+});
+
+export const cameraSettingsUpdateSchema = z.object({
+  name: z.string().min(1).max(60),
+  sourceUrl: z.string().min(1).max(500),
+});

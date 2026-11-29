@@ -292,3 +292,329 @@ export type UpsDetectResponse = {
   ups: UpsDetectedUps[];
 };
 export declare const upsDetectResponseSchema: z.ZodType<UpsDetectResponse>;
+
+export type SystemDisk = {
+  mount: string;
+  totalBytes: number;
+  usedBytes: number;
+  percent: number;
+};
+export declare const systemDiskSchema: z.ZodType<SystemDisk>;
+
+export type SystemMemory = {
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  percent: number;
+};
+export declare const systemMemorySchema: z.ZodType<SystemMemory>;
+
+export type SystemNetwork = {
+  interface: string;
+  rxBytesPerSec: number | null;
+  txBytesPerSec: number | null;
+};
+export declare const systemNetworkSchema: z.ZodType<SystemNetwork>;
+
+export type SystemProcess = {
+  pid: number;
+  name: string;
+  cpuPercent: number | null;
+  memoryBytes: number;
+};
+export declare const systemProcessSchema: z.ZodType<SystemProcess>;
+
+export type SystemStats = {
+  sampledAt: string;
+  cpuPercent: number | null;
+  loadAverage: number[];
+  memory: SystemMemory;
+  uptimeSeconds: number;
+  disks: SystemDisk[];
+  network: SystemNetwork;
+  processScope: 'host' | 'container';
+  processes: SystemProcess[];
+};
+export declare const systemStatsSchema: z.ZodType<SystemStats>;
+
+export type SystemHistoryPoint = {
+  time: string;
+  cpuPercent: number | null;
+  memoryPercent: number;
+  rxBytesPerSec: number | null;
+  txBytesPerSec: number | null;
+};
+export declare const systemHistoryPointSchema: z.ZodType<SystemHistoryPoint>;
+
+export type SystemStatsResponse = {
+  current: SystemStats | null;
+  history: SystemHistoryPoint[];
+};
+export declare const systemStatsResponseSchema: z.ZodType<SystemStatsResponse>;
+
+export type SystemDockerContainer = {
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  isSelf: boolean;
+};
+export declare const systemDockerContainerSchema: z.ZodType<SystemDockerContainer>;
+
+export type SystemDockerResponse = {
+  available: boolean;
+  error: string | null;
+  containers: SystemDockerContainer[];
+};
+export declare const systemDockerResponseSchema: z.ZodType<SystemDockerResponse>;
+
+export type SystemDockerAction = {
+  action: 'start' | 'stop' | 'restart';
+};
+export declare const systemDockerActionSchema: z.ZodType<SystemDockerAction>;
+
+export type NotificationLevel = 'info' | 'alert';
+export declare const notificationLevelSchema: z.ZodType<NotificationLevel>;
+
+export type DashboardNotification = {
+  id: string;
+  time: string;
+  source: string;
+  level: NotificationLevel;
+  title: string;
+  body: string | null;
+  read: boolean;
+};
+export declare const dashboardNotificationSchema: z.ZodType<DashboardNotification>;
+
+export type NotificationsResponse = {
+  notifications: DashboardNotification[];
+  unreadCount: number;
+};
+export declare const notificationsResponseSchema: z.ZodType<NotificationsResponse>;
+
+export type WebhookNotifyRequest = {
+  title: string;
+  body?: string;
+  level?: NotificationLevel;
+};
+export declare const webhookNotifyRequestSchema: z.ZodType<WebhookNotifyRequest>;
+
+export type WebhookValueRequest = {
+  key: string;
+  value: string | number;
+  label?: string;
+  unit?: string;
+};
+export declare const webhookValueRequestSchema: z.ZodType<WebhookValueRequest>;
+
+export type PushedValue = {
+  key: string;
+  label: string | null;
+  value: string | number;
+  unit: string | null;
+  updatedAt: string;
+};
+export declare const pushedValueSchema: z.ZodType<PushedValue>;
+
+export type PushedValuesResponse = {
+  values: PushedValue[];
+};
+export declare const pushedValuesResponseSchema: z.ZodType<PushedValuesResponse>;
+
+export type WebhookSettings = {
+  tokenSet: boolean;
+};
+export declare const webhookSettingsSchema: z.ZodType<WebhookSettings>;
+
+export type WebhookTokenUpdate = {
+  token: string | null;
+};
+export declare const webhookTokenUpdateSchema: z.ZodType<WebhookTokenUpdate>;
+
+export type ChecklistItem = {
+  id: string;
+  text: string;
+  done: boolean;
+  createdAt: string;
+};
+export declare const checklistItemSchema: z.ZodType<ChecklistItem>;
+
+export type PlannerChecklist = {
+  date: string;
+  items: ChecklistItem[];
+};
+export declare const plannerChecklistSchema: z.ZodType<PlannerChecklist>;
+
+export type PlannerNote = {
+  text: string;
+  updatedAt: string | null;
+};
+export declare const plannerNoteSchema: z.ZodType<PlannerNote>;
+
+export type WidgetPrefs = {
+  newsFeedUrl: string;
+  worldClockZones: string[];
+};
+export declare const widgetPrefsSchema: z.ZodType<WidgetPrefs>;
+
+export type PlannerState = {
+  checklist: PlannerChecklist;
+  note: PlannerNote;
+  prefs: WidgetPrefs;
+};
+export declare const plannerStateSchema: z.ZodType<PlannerState>;
+
+export type PlannerChecklistUpdate = {
+  today: string;
+  items: ChecklistItem[];
+};
+export declare const plannerChecklistUpdateSchema: z.ZodType<PlannerChecklistUpdate>;
+
+export type PlannerNoteUpdate = {
+  text: string;
+};
+export declare const plannerNoteUpdateSchema: z.ZodType<PlannerNoteUpdate>;
+
+export type AirQuality = {
+  state: 'ready' | 'not-configured' | 'unavailable';
+  location: WeatherLocation | null;
+  europeanAqi: number | null;
+  pm25: number | null;
+  pm10: number | null;
+  ozone: number | null;
+  nitrogenDioxide: number | null;
+  updatedAt: string | null;
+};
+export declare const airQualitySchema: z.ZodType<AirQuality>;
+
+export type ExchangeRates = {
+  state: 'ready' | 'unavailable';
+  base: 'JPY';
+  date: string | null;
+  rates: {
+    NPR: number | null;
+    USD: number | null;
+    EUR: number | null;
+  };
+  updatedAt: string | null;
+};
+export declare const exchangeRatesSchema: z.ZodType<ExchangeRates>;
+
+export type NewsItem = {
+  title: string;
+  link: string;
+  publishedAt: string | null;
+  source: string | null;
+};
+export declare const newsItemSchema: z.ZodType<NewsItem>;
+
+export type WidgetNews = {
+  state: 'ready' | 'unavailable';
+  feedUrl: string;
+  items: NewsItem[];
+  hackerNews: NewsItem[];
+  updatedAt: string | null;
+};
+export declare const widgetNewsSchema: z.ZodType<WidgetNews>;
+
+export type LayoutSpan = 3 | 4 | 6 | 8 | 12;
+export declare const layoutSpanSchema: z.ZodType<LayoutSpan>;
+
+export type LayoutItem = {
+  instanceId: string;
+  widgetId: string;
+  span: LayoutSpan;
+};
+export declare const layoutItemSchema: z.ZodType<LayoutItem>;
+
+export type LayoutPage = {
+  id: string;
+  name: string;
+  items: LayoutItem[];
+};
+export declare const layoutPageSchema: z.ZodType<LayoutPage>;
+
+export type LayoutDocument = {
+  pages: LayoutPage[];
+};
+export declare const layoutDocumentSchema: z.ZodType<LayoutDocument>;
+
+/* Phase 5: Wake-on-LAN, AI sessions (tmux) and the camera widget. */
+
+export type WolDevice = {
+  id: string;
+  name: string;
+  mac: string;
+  broadcast: string | null;
+};
+export declare const wolDeviceSchema: z.ZodType<WolDevice>;
+
+export type WolDeviceInput = {
+  name: string;
+  mac: string;
+  broadcast?: string;
+};
+export declare const wolDeviceInputSchema: z.ZodType<WolDeviceInput>;
+
+export type WolDevices = {
+  devices: WolDevice[];
+};
+export declare const wolDevicesSchema: z.ZodType<WolDevices>;
+
+export type WolWakeResult = {
+  sent: true;
+  deviceId: string;
+  targets: string[];
+  sentAt: string;
+};
+export declare const wolWakeResultSchema: z.ZodType<WolWakeResult>;
+
+export type AiPane = {
+  windowIndex: number;
+  paneIndex: number;
+  windowName: string;
+  command: string;
+  active: boolean;
+};
+export declare const aiPaneSchema: z.ZodType<AiPane>;
+
+export type AiSession = {
+  name: string;
+  attached: boolean;
+  windowCount: number;
+  lastActivityAt: string | null;
+  panes: AiPane[];
+};
+export declare const aiSessionSchema: z.ZodType<AiSession>;
+
+export type AiSessions = {
+  state: 'ready' | 'unavailable';
+  sessions: AiSession[];
+  updatedAt: string | null;
+};
+export declare const aiSessionsSchema: z.ZodType<AiSessions>;
+
+export type AiPaneTail = {
+  state: 'ready' | 'unavailable';
+  session: string;
+  lines: string[];
+  updatedAt: string | null;
+};
+export declare const aiPaneTailSchema: z.ZodType<AiPaneTail>;
+
+export type CameraSettingsView = {
+  configured: boolean;
+  name: string;
+  sourceKind: 'rtsp' | 'snapshot' | null;
+  sourceSummary: string | null;
+  updatedAt: string | null;
+};
+export declare const cameraSettingsViewSchema: z.ZodType<CameraSettingsView>;
+
+export type CameraSettingsUpdate = {
+  name: string;
+  sourceUrl: string;
+};
+export declare const cameraSettingsUpdateSchema: z.ZodType<CameraSettingsUpdate>;

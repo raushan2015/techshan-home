@@ -1,0 +1,111 @@
+/* Custom panels: 12-column grid, editor chrome and widget picker.
+   Tile content keeps its own card styling (widgets.css, ups.css,
+   system.css …); this file only lays tiles out and dresses the
+   editing affordances, so view mode stays pixel-clean. */
+
+.pnl-panel { max-width: 1440px; margin: 0 auto; padding: 8px 4px 32px; }
+
+.pnl-page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.pnl-page-head h1 { font-size: 22px; margin: 0; }
+.pnl-head-spacer { flex: 1; }
+
+.pnl-back, .pnl-action {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06); color: inherit;
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.pnl-action-primary { background: #4ade80; border-color: transparent; color: #12241a; font-weight: 600; }
+.pnl-action-danger { color: #fca5a5; }
+.pnl-back:hover, .pnl-action:hover { background: rgba(255, 255, 255, 0.12); }
+.pnl-action-primary:hover { background: #6ee7a0; }
+
+.pnl-pill {
+  font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.75);
+}
+
+.pnl-error { color: #fca5a5; font-size: 14px; }
+.pnl-empty { color: rgba(255, 255, 255, 0.65); font-size: 15px; padding: 24px 0; }
+
+.pnl-switcher { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.pnl-tab {
+  min-height: 40px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04); color: inherit;
+  font: inherit; font-size: 14px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.pnl-tab-active { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.35); font-weight: 600; }
+.pnl-tab-add { border-style: dashed; color: rgba(255, 255, 255, 0.8); }
+
+.pnl-page-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.pnl-rename {
+  min-height: 40px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; font-size: 14px;
+  min-width: 220px;
+}
+
+.pnl-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; align-items: start; }
+.pnl-tile { min-width: 0; }
+.pnl-span-3 { grid-column: span 3; }
+.pnl-span-4 { grid-column: span 4; }
+.pnl-span-6 { grid-column: span 6; }
+.pnl-span-8 { grid-column: span 8; }
+.pnl-span-12 { grid-column: span 12; }
+
+.pnl-tile.pnl-editing {
+  outline: 1px dashed rgba(255, 255, 255, 0.3);
+  outline-offset: 4px; border-radius: 22px;
+}
+.pnl-tile-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 6px 10px;
+}
+.pnl-tile-name { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.8); padding-left: 6px; }
+.pnl-tile-actions { display: inline-flex; gap: 6px; }
+.pnl-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 42px; min-height: 42px; padding: 6px 9px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07); color: inherit;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.pnl-tool:disabled { opacity: 0.35; cursor: default; }
+.pnl-tool-danger { color: #fca5a5; }
+
+/* Narrow screens: small tiles grow so nothing becomes unreadable. */
+@media (max-width: 900px) {
+  .pnl-span-3, .pnl-span-4 { grid-column: span 6; }
+  .pnl-span-8 { grid-column: span 12; }
+}
+@media (max-width: 560px) {
+  .pnl-tile { grid-column: span 12; }
+}
+
+.pnl-picker-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(10, 8, 18, 0.66);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 5vh 16px 16px; overflow-y: auto;
+}
+.pnl-picker {
+  width: min(680px, 100%); border-radius: 22px; padding: 20px 22px 24px;
+  background: #2c2a37; border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.pnl-picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.pnl-picker-head h2 { font-size: 18px; margin: 0; }
+.pnl-picker h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.6); margin: 16px 0 8px; }
+.pnl-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.pnl-picker-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 52px; padding: 10px 12px; border-radius: 14px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; cursor: pointer;
+}
+.pnl-picker-item:hover { background: rgba(255, 255, 255, 0.11); }
+.pnl-picker-item small { color: rgba(255, 255, 255, 0.55); font-size: 12px; }
