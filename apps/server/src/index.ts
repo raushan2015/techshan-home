@@ -15,6 +15,8 @@ import { startCalendarRefreshLoop, stopCalendarRefreshLoop } from './modules/cal
 import { registerImmichRoutes } from './modules/immich/routes.js';
 import { startImmichRefreshLoop, stopImmichRefreshLoop } from './modules/immich/service.js';
 import { registerBrandingRoutes } from './modules/branding/routes.js';
+import { registerUpsRoutes } from './modules/ups/routes.js';
+import { startUpsPollingLoop, stopUpsPollingLoop } from './modules/ups/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -35,6 +37,7 @@ await server.register(swagger, {
       { name: 'Google Calendar', description: 'OAuth connection, selected calendars, and shared read-only events.' },
       { name: 'Immich Photos', description: 'Immich server connection, selected albums, and authorized slideshow photos.' },
       { name: 'Branding', description: 'Shared brand name and logo for every dashboard screen.' },
+      { name: 'UPS', description: 'Live NUT inverter status, history, controls, settings and automation.' },
     ],
   },
 });
@@ -74,14 +77,17 @@ await registerWeatherRoutes(server);
 await registerGoogleCalendarRoutes(server);
 await registerImmichRoutes(server);
 await registerBrandingRoutes(server);
+await registerUpsRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
   stopImmichRefreshLoop();
+  stopUpsPollingLoop();
 });
 await startWeatherRefreshLoop((error) => server.log.error({ err: error }, 'Weather service failed'));
 await startCalendarRefreshLoop((error) => server.log.error({ err: error }, 'Google Calendar service failed'));
 await startImmichRefreshLoop((error) => server.log.error({ err: error }, 'Immich photo service failed'));
+startUpsPollingLoop((error) => server.log.error({ err: error }, 'UPS polling failed'));
 
 if (existsSync(webBuildDirectory)) {
   await server.register(staticFiles, { root: webBuildDirectory, prefix: '/' });

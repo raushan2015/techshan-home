@@ -1,17 +1,20 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images } from '@lucide/svelte';
+  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images, BatteryCharging } from '@lucide/svelte';
   import ClockCard from '../components/ClockCard.svelte';
   import WeatherCard from '../components/WeatherCard.svelte';
   import EventsCard from '../components/EventsCard.svelte';
   import SettingsPanel from '../components/SettingsPanel.svelte';
+  import UpsPage from '../features/ups/UpsPage.svelte';
+  import UpsMiniWidget from '../features/ups/UpsMiniWidget.svelte';
   import { connection } from '../stores/connection.svelte';
   import { loadBranding, loadCalendarEvents, loadDashboardStatus, loadSlideshowPhotos, loadWeatherSnapshot, type BrandingConfig, type CalendarEventsSnapshot, type DashboardStatus, type SlideshowPhoto, type WeatherSnapshot } from '../services/dashboard';
 
   const effectiveTypeLabels: Record<string, string> = { 'slow-2g': 'Slow 2G', '2g': '2G', '3g': '3G', '4g': '4G class' };
 
   let { settingsOpen = $bindable(false) }: { settingsOpen: boolean } = $props();
-  let status = $state<DashboardStatus>({ weather: 'not-configured', calendar: 'not-configured', photos: 'not-configured' });
+  let status = $state<DashboardStatus>({ weather: 'not-configured', calendar: 'not-configured', photos: 'not-configured', ups: 'not-configured' });
+  let view = $state<'home' | 'ups'>('home');
   let weather = $state<WeatherSnapshot>({
     state: 'not-configured', location: null, temperatureUnit: 'celsius', timezone: null,
     current: null, hourly: [], updatedAt: null,
@@ -130,15 +133,20 @@
           </div>
         {/if}
       </div>
+      <button class="icon-button" onclick={() => (view = view === 'ups' ? 'home' : 'ups')} aria-label="Open UPS dashboard" title="UPS dashboard"><BatteryCharging size={20} /></button>
       <button class="icon-button" onclick={() => (settingsOpen = true)} aria-label="Open settings"><Settings size={20} /></button>
     </div>
   </header>
 
+  {#if view === 'ups'}
+    <UpsPage onBack={() => (view = 'home')} />
+  {:else}
   <div class="dashboard-grid">
     <aside class="left-rail">
       <ClockCard />
       <WeatherCard state={status.weather} {weather} />
       <EventsCard state={status.calendar} events={calendarEvents.events} onOpenSettings={() => (settingsOpen = true)} />
+      <UpsMiniWidget onOpen={() => (view = 'ups')} />
     </aside>
 
     <section class="photo-stage" aria-label="Immich photo slideshow">
@@ -155,5 +163,6 @@
       <div class="service-chips"><span class="service-chip"><span class="status-dot"></span>Private by design</span><span class="service-chip">One shared dashboard</span></div>
     </footer>
   </div>
+  {/if}
   <SettingsPanel bind:open={settingsOpen} bind:status bind:weather />
 </main>

@@ -38,7 +38,7 @@ describe('shared contracts', () => {
 
   it('parses dashboard status and calendar snapshots', () => {
     expect(
-      dashboardStatusSchema.parse({ weather: 'connected', calendar: 'not-configured', photos: 'unavailable' }),
+      dashboardStatusSchema.parse({ weather: 'connected', calendar: 'not-configured', photos: 'unavailable', ups: 'connected' }),
     ).toMatchObject({ weather: 'connected' });
     expect(
       calendarEventsSnapshotSchema.parse({ state: 'connected', events: [], lastSyncedAt: null }),
