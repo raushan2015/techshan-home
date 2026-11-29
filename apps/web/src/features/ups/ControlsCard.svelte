@@ -3,15 +3,22 @@
   import type { UpsStatus } from '@techshan/contracts/dashboard';
   import { runUpsControl, type UpsCommand } from '../../services/ups-api';
   import { upsStore } from './ups-store.svelte';
+  import { commandVerification } from './command-verification.svelte';
 
   let { status }: { status: UpsStatus } = $props();
 
   let busy = $state<string | null>(null);
-  let message = $state<string | null>(null);
   let error = $state<string | null>(null);
   let pendingConfirm = $state<UpsCommand | null>(null);
 
   const beeperOn = $derived(status.beeperStatus === 'enabled');
+  const verification = $derived(commandVerification.current);
+
+  // Feed every refreshed status into the command verifier: this UPS
+  // accepts commands silently, so a status change is the only proof.
+  $effect(() => {
+    commandVerification.observe(upsStore.status);
+  });
 
   const confirmLabels: Partial<Record<UpsCommand, string>> = {
     'load.off': 'This cuts power to everything plugged into the UPS, including possibly this server. Continue?',
@@ -22,17 +29,18 @@
   async function run(command: UpsCommand) {
     if (confirmLabels[command] && pendingConfirm !== command) {
       pendingConfirm = command;
-      message = null;
       error = null;
       return;
     }
     busy = command;
-    message = null;
     error = null;
+    const before = upsStore.status ?? status;
     try {
       await runUpsControl(command, pendingConfirm === command);
-      message = `Sent: ${command}`;
       pendingConfirm = null;
+      // upsd accepting the command only means it was forwarded — the
+      // verifier now watches the live status for proof it took effect.
+      commandVerification.begin(command, before);
       await upsStore.refresh();
     } catch (caught) {
       error = caught instanceof Error ? caught.message : 'Control failed.';
@@ -91,6 +99,17 @@
   </div>
 
   {#if busy}<p class="ups-sub" style="margin-top:10px">Sending {busy}…</p>{/if}
-  {#if message}<p class="ups-ok">{message}</p>{/if}
+  {#if verification}
+    {#if verification.phase === 'confirming'}
+      <p class="ups-verify">⏳ {verification.message}</p>
+    {:else if verification.phase === 'confirmed'}
+      <p class="ups-ok">✓ {verification.message}</p>
+    {:else}
+      <p class="ups-error">
+        ⚠ {verification.message}
+        <button class="ups-dismiss" onclick={() => commandVerification.dismiss()}>Dismiss</button>
+      </p>
+    {/if}
+  {/if}
   {#if error}<p class="ups-error">{error}</p>{/if}
 </article>

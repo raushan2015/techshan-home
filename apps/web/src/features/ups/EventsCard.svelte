@@ -12,6 +12,10 @@
     'self-test': '#60a5fa',
     control: '#c084fc',
     info: '#9ca3af',
+    'voltage-sag': '#fb923c',
+    bypass: '#facc15',
+    'shutdown-pending': '#f87171',
+    alarm: '#ef4444',
   };
 </script>
 

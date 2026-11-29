@@ -12,6 +12,7 @@
   import OutageStats from './OutageStats.svelte';
   import EventsCard from './EventsCard.svelte';
   import UpsSettingsCard from './UpsSettingsCard.svelte';
+  import DeviceSettingsCard from './DeviceSettingsCard.svelte';
   import './ups.css';
 
   let { onBack }: { onBack: () => void } = $props();
@@ -34,7 +35,9 @@
 
   const emptyStatus: UpsStatus = {
     state: 'unavailable', statusFlags: [], statusText: 'Loading…',
-    inputVoltage: null, inputVoltageFault: null, outputVoltage: null, outputFrequency: null,
+    flags: { bypassActive: false, avrMode: null, testInProgress: false, shutdownPending: false, replaceBattery: false },
+    alarm: null,
+    inputVoltage: null, inputFaultVoltage: null, outputVoltage: null, outputFrequency: null,
     loadPercent: null, loadWatts: null, vaRating: null, batteryVoltage: null,
     batteryChargePercent: null, batteryVoltageNominal: null, beeperStatus: null,
     estimatedRuntimeMinutes: null, autoShutdownArmed: false, updatedAt: null,
@@ -60,6 +63,7 @@
     <EventsCard data={upsStore.events} />
     <AutomationCard />
     <UpsSettingsCard />
+    <DeviceSettingsCard />
     {#if status?.autoShutdownArmed}
       <div class="ups-notice">
         <Info size={17} />

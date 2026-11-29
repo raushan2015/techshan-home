@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { UpsStatus } from '@techshan/contracts/dashboard';
-  import { fmtInt, fmtNumber, formatLoadWatts } from './format';
+  import { fmtInt, fmtNumber, formatLoadWatts, sagVoltage } from './format';
 
   let { status }: { status: UpsStatus } = $props();
 
   const loadFraction = $derived(Math.min(100, Math.max(0, status.loadPercent ?? 0)));
+  const sag = $derived(sagVoltage(status));
 </script>
 
 <div class="ups-tiles" aria-label="Live readings">
@@ -12,6 +13,9 @@
     <span>↓ Input Voltage</span>
     <strong>{fmtNumber(status.inputVoltage)} V</strong>
     <small>Nominal 230 V · {status.inputVoltage !== null ? 'Stable' : 'No data'}</small>
+    {#if sag !== null}
+      <small class="ups-sag">⚠ Sagged to {fmtNumber(sag)} V (latched)</small>
+    {/if}
   </div>
   <div class="ups-tile">
     <span>↑ Output Voltage</span>

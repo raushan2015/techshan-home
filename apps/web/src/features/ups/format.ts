@@ -42,6 +42,23 @@ export function formatLoadWatts(status: Pick<UpsStatus, 'state' | 'loadPercent' 
   return `${fmtInt(status.loadWatts)} W`;
 }
 
+/**
+ * The inverter latches the worst input voltage between polls in
+ * `input.voltage.fault`. It is worth showing only when it tells us
+ * something the live input doesn't: clearly below the current input, or
+ * below 200 V while online (a sag the live reading already recovered
+ * from). Returns the sag voltage to display, or null. Pure.
+ */
+export function sagVoltage(status: Pick<UpsStatus, 'state' | 'inputVoltage' | 'inputFaultVoltage'>): number | null {
+  const fault = status.inputFaultVoltage;
+  if (fault === null || fault === undefined) return null;
+  if (status.inputVoltage !== null && status.inputVoltage !== undefined && fault < status.inputVoltage - 2) {
+    return fault;
+  }
+  if (status.state === 'online' && fault < 200) return fault;
+  return null;
+}
+
 export function fmtTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
