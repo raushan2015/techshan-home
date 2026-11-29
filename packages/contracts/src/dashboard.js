@@ -329,3 +329,55 @@ export const systemDockerResponseSchema = z.object({
 export const systemDockerActionSchema = z.object({
   action: z.enum(['start', 'stop', 'restart']),
 });
+
+/* ------------------------ Notifications & webhooks ----------------------- */
+
+export const notificationLevelSchema = z.enum(['info', 'alert']);
+
+export const dashboardNotificationSchema = z.object({
+  id: z.string(),
+  time: z.string(),
+  source: z.string(),
+  level: notificationLevelSchema,
+  title: z.string(),
+  body: z.string().nullable(),
+  read: z.boolean(),
+});
+
+export const notificationsResponseSchema = z.object({
+  notifications: z.array(dashboardNotificationSchema),
+  unreadCount: z.number(),
+});
+
+export const webhookNotifyRequestSchema = z.object({
+  title: z.string().min(1).max(200),
+  body: z.string().max(2000).optional(),
+  level: notificationLevelSchema.optional(),
+});
+
+export const webhookValueRequestSchema = z.object({
+  key: z.string().min(1).max(64),
+  value: z.union([z.string().max(500), z.number()]),
+  label: z.string().max(80).optional(),
+  unit: z.string().max(16).optional(),
+});
+
+export const pushedValueSchema = z.object({
+  key: z.string(),
+  label: z.string().nullable(),
+  value: z.union([z.string(), z.number()]),
+  unit: z.string().nullable(),
+  updatedAt: z.string(),
+});
+
+export const pushedValuesResponseSchema = z.object({
+  values: z.array(pushedValueSchema),
+});
+
+export const webhookSettingsSchema = z.object({
+  tokenSet: z.boolean(),
+});
+
+export const webhookTokenUpdateSchema = z.object({
+  token: z.string().min(8).max(128).nullable(),
+});

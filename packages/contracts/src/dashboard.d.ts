@@ -373,3 +373,62 @@ export type SystemDockerAction = {
   action: 'start' | 'stop' | 'restart';
 };
 export declare const systemDockerActionSchema: z.ZodType<SystemDockerAction>;
+
+export type NotificationLevel = 'info' | 'alert';
+export declare const notificationLevelSchema: z.ZodType<NotificationLevel>;
+
+export type DashboardNotification = {
+  id: string;
+  time: string;
+  source: string;
+  level: NotificationLevel;
+  title: string;
+  body: string | null;
+  read: boolean;
+};
+export declare const dashboardNotificationSchema: z.ZodType<DashboardNotification>;
+
+export type NotificationsResponse = {
+  notifications: DashboardNotification[];
+  unreadCount: number;
+};
+export declare const notificationsResponseSchema: z.ZodType<NotificationsResponse>;
+
+export type WebhookNotifyRequest = {
+  title: string;
+  body?: string;
+  level?: NotificationLevel;
+};
+export declare const webhookNotifyRequestSchema: z.ZodType<WebhookNotifyRequest>;
+
+export type WebhookValueRequest = {
+  key: string;
+  value: string | number;
+  label?: string;
+  unit?: string;
+};
+export declare const webhookValueRequestSchema: z.ZodType<WebhookValueRequest>;
+
+export type PushedValue = {
+  key: string;
+  label: string | null;
+  value: string | number;
+  unit: string | null;
+  updatedAt: string;
+};
+export declare const pushedValueSchema: z.ZodType<PushedValue>;
+
+export type PushedValuesResponse = {
+  values: PushedValue[];
+};
+export declare const pushedValuesResponseSchema: z.ZodType<PushedValuesResponse>;
+
+export type WebhookSettings = {
+  tokenSet: boolean;
+};
+export declare const webhookSettingsSchema: z.ZodType<WebhookSettings>;
+
+export type WebhookTokenUpdate = {
+  token: string | null;
+};
+export declare const webhookTokenUpdateSchema: z.ZodType<WebhookTokenUpdate>;
