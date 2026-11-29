@@ -292,3 +292,84 @@ export type UpsDetectResponse = {
   ups: UpsDetectedUps[];
 };
 export declare const upsDetectResponseSchema: z.ZodType<UpsDetectResponse>;
+
+export type SystemDisk = {
+  mount: string;
+  totalBytes: number;
+  usedBytes: number;
+  percent: number;
+};
+export declare const systemDiskSchema: z.ZodType<SystemDisk>;
+
+export type SystemMemory = {
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  percent: number;
+};
+export declare const systemMemorySchema: z.ZodType<SystemMemory>;
+
+export type SystemNetwork = {
+  interface: string;
+  rxBytesPerSec: number | null;
+  txBytesPerSec: number | null;
+};
+export declare const systemNetworkSchema: z.ZodType<SystemNetwork>;
+
+export type SystemProcess = {
+  pid: number;
+  name: string;
+  cpuPercent: number | null;
+  memoryBytes: number;
+};
+export declare const systemProcessSchema: z.ZodType<SystemProcess>;
+
+export type SystemStats = {
+  sampledAt: string;
+  cpuPercent: number | null;
+  loadAverage: number[];
+  memory: SystemMemory;
+  uptimeSeconds: number;
+  disks: SystemDisk[];
+  network: SystemNetwork;
+  processScope: 'host' | 'container';
+  processes: SystemProcess[];
+};
+export declare const systemStatsSchema: z.ZodType<SystemStats>;
+
+export type SystemHistoryPoint = {
+  time: string;
+  cpuPercent: number | null;
+  memoryPercent: number;
+  rxBytesPerSec: number | null;
+  txBytesPerSec: number | null;
+};
+export declare const systemHistoryPointSchema: z.ZodType<SystemHistoryPoint>;
+
+export type SystemStatsResponse = {
+  current: SystemStats | null;
+  history: SystemHistoryPoint[];
+};
+export declare const systemStatsResponseSchema: z.ZodType<SystemStatsResponse>;
+
+export type SystemDockerContainer = {
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  isSelf: boolean;
+};
+export declare const systemDockerContainerSchema: z.ZodType<SystemDockerContainer>;
+
+export type SystemDockerResponse = {
+  available: boolean;
+  error: string | null;
+  containers: SystemDockerContainer[];
+};
+export declare const systemDockerResponseSchema: z.ZodType<SystemDockerResponse>;
+
+export type SystemDockerAction = {
+  action: 'start' | 'stop' | 'restart';
+};
+export declare const systemDockerActionSchema: z.ZodType<SystemDockerAction>;

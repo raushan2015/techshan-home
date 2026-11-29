@@ -18,6 +18,8 @@ import { registerBrandingRoutes } from './modules/branding/routes.js';
 import { registerUpsRoutes } from './modules/ups/routes.js';
 import { startUpsPollingLoop, stopUpsPollingLoop } from './modules/ups/service.js';
 import { initUpsConnection } from './modules/ups/connection.js';
+import { registerSystemRoutes } from './modules/system/monitoring-routes.js';
+import { startSystemSamplingLoop, stopSystemSamplingLoop } from './modules/system/service.js';
 
 const server = Fastify({ logger: true, trustProxy: false });
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -79,17 +81,20 @@ await registerGoogleCalendarRoutes(server);
 await registerImmichRoutes(server);
 await registerBrandingRoutes(server);
 await registerUpsRoutes(server);
+await registerSystemRoutes(server);
 server.addHook('onClose', async () => {
   stopWeatherRefreshLoop();
   stopCalendarRefreshLoop();
   stopImmichRefreshLoop();
   stopUpsPollingLoop();
+  stopSystemSamplingLoop();
 });
 await startWeatherRefreshLoop((error) => server.log.error({ err: error }, 'Weather service failed'));
 await startCalendarRefreshLoop((error) => server.log.error({ err: error }, 'Google Calendar service failed'));
 await startImmichRefreshLoop((error) => server.log.error({ err: error }, 'Immich photo service failed'));
 await initUpsConnection();
 startUpsPollingLoop((error) => server.log.error({ err: error }, 'UPS polling failed'));
+startSystemSamplingLoop((error) => server.log.error({ err: error }, 'System sampling failed'));
 
 if (existsSync(webBuildDirectory)) {
   await server.register(staticFiles, { root: webBuildDirectory, prefix: '/' });

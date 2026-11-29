@@ -256,3 +256,76 @@ export const upsDetectedUpsSchema = z.object({
 export const upsDetectResponseSchema = z.object({
   ups: z.array(upsDetectedUpsSchema),
 });
+
+/* --------------------------- Server monitoring --------------------------- */
+
+export const systemDiskSchema = z.object({
+  mount: z.string(),
+  totalBytes: z.number(),
+  usedBytes: z.number(),
+  percent: z.number(),
+});
+
+export const systemMemorySchema = z.object({
+  totalBytes: z.number(),
+  usedBytes: z.number(),
+  availableBytes: z.number(),
+  percent: z.number(),
+});
+
+export const systemNetworkSchema = z.object({
+  interface: z.string(),
+  rxBytesPerSec: z.number().nullable(),
+  txBytesPerSec: z.number().nullable(),
+});
+
+export const systemProcessSchema = z.object({
+  pid: z.number(),
+  name: z.string(),
+  cpuPercent: z.number().nullable(),
+  memoryBytes: z.number(),
+});
+
+export const systemStatsSchema = z.object({
+  sampledAt: z.string(),
+  cpuPercent: z.number().nullable(),
+  loadAverage: z.array(z.number()),
+  memory: systemMemorySchema,
+  uptimeSeconds: z.number(),
+  disks: z.array(systemDiskSchema),
+  network: systemNetworkSchema,
+  processScope: z.enum(['host', 'container']),
+  processes: z.array(systemProcessSchema),
+});
+
+export const systemHistoryPointSchema = z.object({
+  time: z.string(),
+  cpuPercent: z.number().nullable(),
+  memoryPercent: z.number(),
+  rxBytesPerSec: z.number().nullable(),
+  txBytesPerSec: z.number().nullable(),
+});
+
+export const systemStatsResponseSchema = z.object({
+  current: systemStatsSchema.nullable(),
+  history: z.array(systemHistoryPointSchema),
+});
+
+export const systemDockerContainerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: z.string(),
+  state: z.string(),
+  status: z.string(),
+  isSelf: z.boolean(),
+});
+
+export const systemDockerResponseSchema = z.object({
+  available: z.boolean(),
+  error: z.string().nullable(),
+  containers: z.array(systemDockerContainerSchema),
+});
+
+export const systemDockerActionSchema = z.object({
+  action: z.enum(['start', 'stop', 'restart']),
+});
