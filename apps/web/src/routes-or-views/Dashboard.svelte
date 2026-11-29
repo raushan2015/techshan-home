@@ -1,12 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images, BatteryCharging } from '@lucide/svelte';
+  import { Bell, Settings, Wifi, WifiOff, ChevronLeft, ChevronRight, Images, BatteryCharging, Server } from '@lucide/svelte';
   import ClockCard from '../components/ClockCard.svelte';
   import WeatherCard from '../components/WeatherCard.svelte';
   import EventsCard from '../components/EventsCard.svelte';
   import SettingsPanel from '../components/SettingsPanel.svelte';
   import UpsPage from '../features/ups/UpsPage.svelte';
   import UpsMiniWidget from '../features/ups/UpsMiniWidget.svelte';
+  import ServerPage from '../features/system/ServerPage.svelte';
+  import ServerMiniWidget from '../features/system/ServerMiniWidget.svelte';
   import { connection } from '../stores/connection.svelte';
   import { loadBranding, loadCalendarEvents, loadDashboardStatus, loadSlideshowPhotos, loadWeatherSnapshot, type BrandingConfig, type CalendarEventsSnapshot, type DashboardStatus, type SlideshowPhoto, type WeatherSnapshot } from '../services/dashboard';
 
@@ -14,7 +16,7 @@
 
   let { settingsOpen = $bindable(false) }: { settingsOpen: boolean } = $props();
   let status = $state<DashboardStatus>({ weather: 'not-configured', calendar: 'not-configured', photos: 'not-configured', ups: 'not-configured' });
-  let view = $state<'home' | 'ups'>('home');
+  let view = $state<'home' | 'ups' | 'server'>('home');
   let weather = $state<WeatherSnapshot>({
     state: 'not-configured', location: null, temperatureUnit: 'celsius', timezone: null,
     current: null, hourly: [], updatedAt: null,
@@ -134,12 +136,15 @@
         {/if}
       </div>
       <button class="icon-button" onclick={() => (view = view === 'ups' ? 'home' : 'ups')} aria-label="Open UPS dashboard" title="UPS dashboard"><BatteryCharging size={20} /></button>
+      <button class="icon-button" onclick={() => (view = view === 'server' ? 'home' : 'server')} aria-label="Open server dashboard" title="Server dashboard"><Server size={20} /></button>
       <button class="icon-button" onclick={() => (settingsOpen = true)} aria-label="Open settings"><Settings size={20} /></button>
     </div>
   </header>
 
   {#if view === 'ups'}
     <UpsPage onBack={() => (view = 'home')} />
+  {:else if view === 'server'}
+    <ServerPage onBack={() => (view = 'home')} />
   {:else}
   <div class="dashboard-grid">
     <aside class="left-rail">
@@ -147,6 +152,7 @@
       <WeatherCard state={status.weather} {weather} />
       <EventsCard state={status.calendar} events={calendarEvents.events} onOpenSettings={() => (settingsOpen = true)} />
       <UpsMiniWidget onOpen={() => (view = 'ups')} />
+      <ServerMiniWidget onOpen={() => (view = 'server')} />
     </aside>
 
     <section class="photo-stage" aria-label="Immich photo slideshow">
